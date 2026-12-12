@@ -171,15 +171,19 @@ button[aria-pressed="true"].tekli { background: var(--kutu); border-color: var(-
   right: 22px;
   z-index: 3;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   padding: 8px;
+  /* yazı alanı darsa (süreç paneli açık, dar pencere) dışarı taşmasın: kutu sığar, girdi kısalır */
+  max-width: calc(100% - 30px);
+  box-sizing: border-box;
   background: var(--kagit);
   border: 1px solid var(--cizgi);
   border-radius: 8px;
   box-shadow: var(--golge);
   font-size: 13px;
 }
-.bul-satir { display: flex; align-items: center; gap: 4px; }
+.bul-satir { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .bul-cubugu input[type="text"] {
   font: 13px var(--kod);
   color: inherit;
@@ -188,6 +192,8 @@ button[aria-pressed="true"].tekli { background: var(--kutu); border-color: var(-
   border-radius: 5px;
   padding: 4px 8px;
   width: 210px;
+  min-width: 4em;
+  flex: 0 1 auto;
 }
 .bul-cubugu button { padding: 3px 8px; }
 .bul-sayac { color: var(--soluk); min-width: 4.5em; text-align: right; font-variant-numeric: tabular-nums; }
