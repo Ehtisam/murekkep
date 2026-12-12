@@ -1,0 +1,6 @@
+[
+  // Sadece .mrk dosyalarında
+  { "keys": ["f12"], "command": "murekkep_tanim", "context": [{ "key": "selector", "operand": "text.murekkep" }] },
+  { "keys": ["ctrl+shift+r"], "command": "murekkep_semboller", "context": [{ "key": "selector", "operand": "text.murekkep" }] },
+  { "keys": ["ctrl+alt+u"], "command": "murekkep_uyarilar", "context": [{ "key": "selector", "operand": "text.murekkep" }] }
+]

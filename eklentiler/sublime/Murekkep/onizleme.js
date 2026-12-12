@@ -1,36 +1,23 @@
-// Sublime önizlemesi için Mürekkep → minihtml.
+// Sublime önizlemesi: Mürekkep belgesi -> Sublime'ın kısıtlı HTML'i (minihtml).
 //
-// Sublime'ın HTML sekmeleri "minihtml" denen kısıtlı bir HTML gösterir: tablo, ruby, details,
-// MathML yok; CSS'i de sınırlı. Bu yüzden murekkep.js'teki html() yerine ağacı burada
-// sadeleştirerek çiziyoruz. Parser yine tek: murekkep.js.
+// minihtml'de tablo, ruby, details, sup, pre ve MathML yok; CSS'i de sınırlı. Ama çizimin
+// kendisi çekirdekte (Murekkep.html): modlar, dipnot numaraları, bayrak değerleri, kişi adları
+// orada. Burada sadece minihtml'in gösteremediği düğümler başka çiziliyor (ayar.cizim, ayar.bloklar).
 //
-// Kullanım (Sublime eklentisi çağırır): metin stdin'den gelir
-//   node onizleme.js --gorunum <id> --mod temiz|calisma [--dosya <yol>]
-// Çıktı (stdout): { "html": "..." } ya da { "hata": "..." }
+// Dil sunucusu (lsp.js) "murekkep/onizleme" isteğinde bunu çağırır:
+//   ciz(belge, { mod, dosya, baglanti: { komut, gorunum }, metin }) -> html
+
+'use strict';
 
 const fs = require('fs');
 const path = require('path');
-// Node, paket bağlantısının (junction) gerçek yerini bulur; parser repoda üç üst klasörde
 const M = require('../../../murekkep.js');
+const D = require('../../../dil.js');
 
-const arg = (ad, varsayilan) => {
-  const i = process.argv.indexOf('--' + ad);
-  return i === -1 ? varsayilan : process.argv[i + 1];
-};
-const gorunumNo = Number(arg('gorunum', 0));
-const calisma = arg('mod', 'temiz') === 'calisma';
-const dosya = arg('dosya', '') || '';
+const kac = M.kac;
 
-const kac = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-
-// href tek tırnaklı yazılır; içindeki JSON'un çift tırnakları olduğu gibi kalır,
-// tek tırnak ve HTML karakterleri kaçırılır
+// href tek tırnaklı yazılır; içindeki JSON'un çift tırnakları olduğu gibi kalır
 const hrefKac = (s) => String(s).replace(/[&<>']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;' })[c]);
-const komut = (ad, args) => `subl:${ad} ${hrefKac(JSON.stringify(args))}`;
-
-// Tıklanınca eklentideki murekkep_eylem komutunu çalıştıran bağlantı
-const eylem = (args, ic, sinif = '') =>
-  `<a${sinif ? ` class="${sinif}"` : ''} href='${komut('murekkep_eylem', { gorunum: gorunumNo, ...args })}'>${ic}</a>`;
 
 const RENKLER = {
   kırmızı: 'var(--redish)',
@@ -44,187 +31,153 @@ const RENKLER = {
 
 const GOREV_ISARETI = { bekliyor: '☐', bitti: '☑', suruyor: '◐', iptal: '☒' };
 
-function ciz(belge) {
-  const meta = belge.meta;
-  const dizin = dosya ? path.dirname(dosya) : '';
-
-  const satirIci = (dugumler) => dugumler.map(dugum).join('');
-
-  function dugum(d) {
-    switch (d.tur) {
-      case 'metin': return kac(d.deger);
-      case 'kalin': return `<b>${satirIci(d.icerik)}</b>`;
-      case 'italik': return `<i>${satirIci(d.icerik)}</i>`;
-      case 'alti': return `<u>${satirIci(d.icerik)}</u>`;
-      case 'vurgu': return `<span class="vurgu">${satirIci(d.icerik)}</span>`;
-      case 'kod': return `<code>${kac(d.deger)}</code>`;
-      case 'matematik': return `<code>${kac(d.deger)}</code>`;
-      case 'cizik': return calisma ? `<span class="cizik">${satirIci(d.icerik)}</span>` : '';
-      case 'baglanti':
-        if (d.dis) {
-          const adres = /^www\./i.test(d.hedef) ? 'https://' + d.hedef : d.hedef;
-          return `<a href='${komut('open_url', { url: adres })}'>${kac(d.yazi)}</a>`;
-        }
-        return eylem({ eylem: 'not', hedef: d.hedef }, kac(d.yazi));
-      case 'gorsel': {
-        const tam = dizin ? path.resolve(dizin, d.kaynak) : d.kaynak;
-        // minihtml SVG gösteremez; PNG, JPG ve GIF dosyadan okunur
-        if (/\.(png|jpe?g|gif)$/i.test(d.kaynak) && fs.existsSync(tam)) {
-          return `<img src="file:///${kac(tam.replace(/\\/g, '/'))}" width="360">`;
-        }
-        return `<span class="soluk">[görsel: ${kac(d.aciklama || d.kaynak)}]</span>`;
-      }
-      case 'etiket': return `<span class="vurgu-mavi">#${kac(d.ad)}</span>`;
-      case 'kisi': return `<span class="vurgu-mavi">@${kac(d.ad)}</span>`;
-      case 'dipnot': return `<sup class="vurgu-mavi">${d.no}</sup>`;
-      case 'degisken':
-        if (meta[d.ad] !== undefined && meta[d.ad] !== true) return kac(meta[d.ad]);
-        return `<span class="eksik">{$${kac(d.ad)}}</span>`;
-      case 'renk': {
-        const renk = RENKLER[d.renk];
-        return renk ? `<span style="color: ${renk};">${satirIci(d.icerik)}</span>` : satirIci(d.icerik);
-      }
-      case 'anlam': return `${satirIci(d.icerik)} <span class="soluk">(${kac(d.anlam)})</span>`;
-      case 'alternatif': {
-        const ilk = satirIci(d.secenekler[0]);
-        if (!calisma) return ilk;
-        return `<span class="alt">${ilk}</span><span class="soluk"> | ${d.secenekler.slice(1).map(satirIci).join(' | ')}</span>`;
-      }
-      case 'bosluk': return `<span class="bosluk">&nbsp;${calisma && d.ipucu ? kac(d.ipucu) : '&nbsp;&nbsp;&nbsp;&nbsp;'}&nbsp;</span>`;
-      case 'kenar':
-        if (!calisma) return '';
-        return ` <span class="${d.cesit === 'soru' ? 'soru' : 'not'}">&nbsp;${d.cesit === 'soru' ? '? ' : ''}${satirIci(d.icerik)}&nbsp;</span>`;
-      default: return '';
-    }
-  }
-
-  const satirlar = (liste) => liste.map(satirIci).filter((s) => s.trim()).join('<br>');
+function ciz(belge, ayar = {}) {
+  const calisma = ayar.mod === 'calisma';
+  const dizin = ayar.dosya ? path.dirname(ayar.dosya) : '';
+  const bag = ayar.baglanti || {};
+  const komut = (ad, args) => `subl:${ad} ${hrefKac(JSON.stringify(args))}`;
+  // Tıklanınca eklentideki eylem komutunu çalıştıran bağlantı
+  const eylem = (args, ic, sinif = '') =>
+    `<a${sinif ? ` class="${sinif}"` : ''} href='${komut(bag.komut || 'murekkep_eylem', { gorunum: bag.gorunum || 0, ...args })}'>${ic}</a>`;
   const kodMetni = (s) => kac(s).replace(/ /g, '&nbsp;').replace(/\n/g, '<br>');
-  const duzMetin = (dugumler) => {
-    let s = '';
-    M.gez(dugumler, (x) => { if (x.tur === 'metin' || x.tur === 'kod') s += x.deger; });
-    return s;
+
+  // --- Satır içi ---
+  const cizim = {
+    vurgu: (d, a) => `<span class="vurgu">${a.satirIci(d.icerik)}</span>`,
+    cizik: (d, a) => (calisma ? `<span class="cizik">${a.satirIci(d.icerik)}</span>` : ''),
+    matematik: (d) => `<code>${kac(d.tex)}</code>`,
+    baglanti: (d) => {
+      if (d.dis) {
+        const adres = /^www\./i.test(d.hedef) ? 'https://' + d.hedef : d.hedef;
+        return /^(https?|mailto):/i.test(adres) ? `<a href='${komut('open_url', { url: adres })}'>${kac(d.yazi)}</a>` : kac(d.yazi);
+      }
+      return eylem({ eylem: 'not', hedef: d.hedef }, kac(d.yazi));
+    },
+    gorsel: (d) => {
+      const tam = dizin && !/^[a-z][a-z0-9+.-]*:/i.test(d.kaynak) ? path.resolve(dizin, d.kaynak) : '';
+      // minihtml SVG gösteremez; PNG, JPG ve GIF dosyadan okunur
+      if (tam && /\.(png|jpe?g|gif)$/i.test(d.kaynak) && fs.existsSync(tam)) {
+        return `<img src="file:///${kac(tam.replace(/\\/g, '/'))}" width="360">`;
+      }
+      return `<span class="soluk">[görsel: ${kac(d.aciklama || d.kaynak)}]</span>`;
+    },
+    etiket: (d) => `<span class="mavi">#${kac(d.ad)}</span>`,
+    kisi: (d) => `<span class="mavi">@${kac(M.kisiGorunen(d.ad))}</span>`,
+    dipnot: (d, a) => `<span class="mavi"><small>${a.dipnotEkle(d.icerik)}</small></span>`,
+    renk: (d, a) => `<span style="color: ${RENKLER[d.renk]};">${a.satirIci(d.icerik)}</span>`,
+    anlam: (d, a) => `${a.satirIci(d.icerik)} <span class="soluk">(${kac(d.anlam)})</span>`,
+    alternatif: (d, a) => {
+      const ilk = a.satirIci(d.secenekler[0]);
+      if (!calisma) return ilk;
+      return `<span class="alt">${ilk}</span><span class="soluk"> | ${d.secenekler.slice(1).map(a.satirIci).join(' | ')}</span>`;
+    },
+    bosluk: (d) => `<span class="bosluk">&nbsp;${calisma && d.ipucu ? kac(d.ipucu) : '&nbsp;&nbsp;&nbsp;&nbsp;'}&nbsp;</span>`,
+    kenar: (d, a) => {
+      if (!calisma) return '';
+      const soru = d.cesit === 'soru';
+      return ` <span class="${soru ? 'soru' : 'not'}">&nbsp;${soru ? '? ' : ''}${a.satirIci(d.icerik)}&nbsp;</span>`;
+    },
+
+    // --- Satırlar ---
+    baslik: (d, a) => {
+      const durum = calisma && d.durum ? ` <span class="rozet">${kac(d.durum)}</span>` : '';
+      const ozet = calisma && d.ozet ? `<div class="kutu soluk"><div class="kutu-baslik">ÖZET</div>${a.bloklar(d.ozet)}</div>` : '';
+      return `<h${d.seviye}>${eylem({ eylem: 'git', satir: d.satir }, a.satirIci(d.icerik), 'baslik')}${durum}</h${d.seviye}>${ozet}`;
+    },
+    liste: function liste(l, a, girinti = 0) {
+      const bosluk = '&nbsp;'.repeat(girinti * 4);
+      return l.ogeler
+        .map((o, i) => {
+          const isaret = l.cesit === 'gorev' ? GOREV_ISARETI[o.durum] : l.cesit === 'sirali' ? `${i + 1}.` : '•';
+          const sinif = l.cesit === 'gorev' && o.durum === 'iptal' ? ' soluk' : '';
+          const ic = o.satirlar.map(a.satirIci).join('<br>');
+          const alt = o.alt.map((x) => liste(x, a, girinti + 1)).join('');
+          return `<div class="madde${sinif}">${bosluk}<span class="soluk">${isaret}</span>&nbsp;${ic}</div>${alt}`;
+        })
+        .join('');
+    },
+    ayrac: () => '<p class="soluk">⁂</p>',
+    alinti: (d, a) => `<div class="alinti">${d.satirlar.map(a.satirIci).join('<br>')}</div>`,
+    replik: (d, a) => `<p><span class="konusan">${kac(M.kisiGorunen(d.kisi).toLocaleUpperCase('tr'))}</span>&nbsp;&nbsp;${a.satirIci(d.icerik)}</p>`,
+    dusunce: (d, a) => `<p class="dusunce"><i>${a.satirIci(d.icerik)}</i></p>`,
+    yon: (d, a) => `<p class="yon"><i>${a.satirIci(d.icerik)}</i></p>`,
+    secimler: (d, a) =>
+      d.ogeler
+        .map((s) => {
+          const hedef = calisma && s.hedef ? ` <span class="soluk">⇒ ${kac(s.hedef)}</span>` : '';
+          const kosul = calisma ? s.kosullar.map((k) => ` <span class="kosul">?${k.degil ? '!' : ''}${kac(k.ad)}</span>`).join('') : '';
+          return `<div class="secim"><span class="mavi">→</span> ${a.satirIci(s.icerik)}${hedef}${kosul}</div>`;
+        })
+        .join(''),
+    bayrak: (d) => (calisma ? `<div class="soluk"><code>$${kac(d.ad)}${d.deger === null ? '' : ' = ' + kac(d.deger)}</code></div>` : ''),
+    dipnotlar: (liste, a) => {
+      const satirlar = [];
+      for (let i = 0; i < liste.length; i++) satirlar.push(`<div><span class="mavi">${i + 1}</span>&nbsp;&nbsp;${a.satirIci(liste[i])}</div>`);
+      return `<div class="dipnotlar">${satirlar.join('')}</div>`;
+    },
   };
 
-  function liste(l, girinti = 0) {
-    const bosluk = '&nbsp;'.repeat(girinti * 4);
-    return l.ogeler
-      .map((o, i) => {
-        const isaret = l.cesit === 'gorev' ? GOREV_ISARETI[o.durum] : l.cesit === 'sirali' ? `${i + 1}.` : '•';
-        const sinif = l.cesit === 'gorev' && o.durum === 'iptal' ? ' soluk' : '';
-        const alt = o.alt.map((a) => liste(a, girinti + 1)).join('');
-        return `<div class="madde${sinif}">${bosluk}<span class="soluk">${isaret}</span>&nbsp;${satirIci(o.icerik)}</div>${alt}`;
-      })
-      .join('');
-  }
+  // --- Bloklar ---
+  const kutu = (sinif, baslik, ic) => `<div class="${sinif}">${baslik ? `<div class="kutu-baslik">${baslik}</div>` : ''}${ic}</div>`;
+  const bloklar = {
+    kod: (d) => `<div class="kod"><code>${kodMetni(d.metin)}</code></div>`,
+    matematik: (d) => `<div class="kod"><code>${kodMetni(d.tex)}</code></div>`,
+    // Tablo eş genişlikli yazıyla hizalanır
+    tablo: (d) => {
+      const satirlar = [d.baslik, ...d.satirlar].map((s) => s.map((h) => M.duzMetin(h, belge.meta).trim()));
+      const genislik = [];
+      for (const s of satirlar) s.forEach((h, i) => (genislik[i] = Math.max(genislik[i] || 0, [...h].length)));
+      const metin = satirlar
+        .map((s, si) => {
+          const satir = s.map((h, i) => h + ' '.repeat(genislik[i] - [...h].length)).join('   ');
+          return si === 0 ? `<b>${kodMetni(satir)}</b>` : kodMetni(satir);
+        })
+        .join('<br>');
+      return `<div class="kod"><code>${metin}</code></div>`;
+    },
+    zaman: (d, ic, arg, a) =>
+      `<div class="liste">${d.olaylar.map((o) => `<div class="madde"><span class="mavi">${a.satirIci(o.tarih)}</span>&nbsp;&nbsp;${a.satirIci(o.olay)}</div>`).join('')}</div>`,
+    sütunlar: (d, ic, arg, a) => d.sutunlar.map((s) => a.bloklar(s)).join('<div class="sutun-ayrac"></div>'),
+    sahne: (d, ic, arg) => {
+      const ad = calisma && d.kimlik ? `<span class="mor">${kac(d.kimlik)}</span>&nbsp;&nbsp;` : '';
+      return `<div class="sahne">${ad || arg ? `<div class="sahne-yer">${ad}${arg.toLocaleUpperCase('tr')}</div>` : ''}${ic}</div>`;
+    },
+    kişi: (d, ic) => {
+      const alanlar = Object.entries(d.alanlar || {}).map(([k, v]) => `<span class="soluk">${kac(k)}:</span> ${kac(v)}`).join('<br>');
+      return `<div class="kutu"><b>${kac(d.arg || '')}</b>${alanlar ? `<br>${alanlar}` : ''}${ic}</div>`;
+    },
+    gizli: (d, ic, arg) => kutu('kutu', `▸ ${arg || 'Gizli'}`, ic),
+    not: (d, ic, arg) => kutu('kutu', arg, ic),
+    uyarı: (d, ic, arg) => kutu('kutu uyari', arg, ic),
+    çekmece: (d, ic) => kutu('kutu soluk', 'ÇEKMECE', ic),
+    özet: (d, ic) => kutu('kutu soluk', 'ÖZET', ic),
+  };
 
-  // Tabloyu eş genişlikli yazıyla hizalar (minihtml'de tablo yok)
-  function tablo(d) {
-    const satirlar = [d.baslik, ...d.satirlar].map((s) => s.map((h) => duzMetin(h).trim()));
-    const genislik = [];
-    for (const s of satirlar) s.forEach((h, i) => (genislik[i] = Math.max(genislik[i] || 0, [...h].length)));
-    const metin = satirlar
-      .map((s, si) => {
-        const satir = s.map((h, i) => h + ' '.repeat(genislik[i] - [...h].length)).join('   ');
-        return si === 0 ? `<b>${kodMetni(satir)}</b>` : kodMetni(satir);
-      })
-      .join('<br>');
-    return `<div class="kod"><code>${metin}</code></div>`;
-  }
+  const govde = M.html(belge, { mod: ayar.mod, cizim, bloklar })
+    .replace(/^<article[^>]*>/, '')
+    .replace(/<\/article>$/, '');
 
-  function blok(d) {
-    switch (d.tur) {
-      case 'baslik': {
-        const durum = calisma && d.durum ? ` <span class="rozet">${kac(d.durum)}</span>` : '';
-        return `<h${d.seviye}>${eylem({ eylem: 'git', satir: d.satir }, satirIci(d.icerik), 'baslik')}${durum}</h${d.seviye}>`;
-      }
-      case 'paragraf': {
-        const ic = satirlar(d.satirlar);
-        return ic ? `<p>${ic}</p>` : '';
-      }
-      case 'alinti': return `<div class="alinti">${satirlar(d.satirlar)}</div>`;
-      case 'liste': return `<div class="liste">${liste(d)}</div>`;
-      case 'ayrac': return '<p class="ayrac">⁂</p>';
-      case 'replik': return `<p><span class="konusan">${kac(d.kisi.toLocaleUpperCase('tr'))}</span>&nbsp;&nbsp;${satirIci(d.icerik)}</p>`;
-      case 'dusunce': return `<p class="dusunce"><i>${satirIci(d.icerik)}</i></p>`;
-      case 'yon': return `<p class="yon"><i>${satirIci(d.icerik)}</i></p>`;
-      case 'secimler':
-        return d.ogeler
-          .map((s) => {
-            const hedef = calisma && s.hedef ? ` <span class="soluk">⇒ ${kac(s.hedef)}</span>` : '';
-            const kosul = calisma ? (s.kosullar || []).map((k) => ` <span class="kosul">?${k.degil ? '!' : ''}${kac(k.ad)}</span>`).join('') : '';
-            return `<div class="secim"><span class="vurgu-mavi">→</span> ${satirIci(s.icerik)}${hedef}${kosul}</div>`;
-          })
-          .join('');
-      case 'bayrak':
-        return calisma ? `<div class="soluk"><code>$${kac(d.ad)}${d.deger === true ? '' : ' = ' + kac(d.deger)}</code></div>` : '';
-      case 'kod': return `<div class="kod"><code>${kodMetni(d.metin)}</code></div>`;
-      case 'matematik': return `<div class="kod orta"><code>${kodMetni(d.deger)}</code></div>`;
-      case 'tablo': return tablo(d);
-      case 'zaman':
-        return `<div class="liste">${d.olaylar
-          .map((o) => `<div class="madde"><span class="vurgu-mavi">${satirIci(o.tarih)}</span>&nbsp;&nbsp;${satirIci(o.olay)}</div>`)
-          .join('')}</div>`;
-      case 'sutunlar':
-        return d.sutunlar.map((s) => s.map(blok).join('')).join('<div class="sutun-ayrac"></div>');
-      case 'dahil':
-        if (d.hata) return `<p class="eksik">${kac(d.kaynak)}: ${kac(d.hata)}</p>`;
-        return d.cocuklar.map(blok).join('');
-      case 'blok': {
-        if (!calisma && (d.ad === 'çekmece' || d.ad === 'özet')) return '';
-        const ic = d.cocuklar.map(blok).join('');
-        const arg = d.argIcerik ? satirIci(d.argIcerik) : '';
-        if (d.ad === 'sahne') {
-          const ad = calisma && d.kimlik ? `<span class="vurgu-mor">${kac(d.kimlik)}</span>&nbsp;&nbsp;` : '';
-          return `<div class="sahne">${ad || arg ? `<div class="sahne-yer">${ad}${arg.toLocaleUpperCase('tr')}</div>` : ''}${ic}</div>`;
-        }
-        if (d.ad === 'kişi') {
-          const alanlar = Object.entries(d.alanlar || {})
-            .map(([k, v]) => `<span class="soluk">${kac(k)}:</span> ${kac(v)}`)
-            .join('<br>');
-          return `<div class="kutu"><b>${kac(d.arg || '')}</b>${alanlar ? `<br>${alanlar}` : ''}${ic}</div>`;
-        }
-        const etiket = {
-          gizli: `▸ ${arg || 'Gizli'}`,
-          çekmece: 'ÇEKMECE',
-          özet: 'ÖZET',
-          not: arg,
-          uyarı: arg,
-        }[d.ad];
-        const baslik = etiket !== undefined ? etiket : `${kac(d.ad)}${arg ? ' · ' + arg : ''}`;
-        const sinif = d.ad === 'uyarı' ? 'kutu uyari' : d.ad === 'çekmece' || d.ad === 'özet' ? 'kutu soluk' : 'kutu';
-        return `<div class="${sinif}">${baslik ? `<div class="kutu-baslik">${baslik}</div>` : ''}${ic}</div>`;
-      }
-      default: return '';
-    }
-  }
-
-  let govde = belge.cocuklar.map(blok).join('\n');
-  if (belge.dipnotlar.length) {
-    govde += `<div class="dipnotlar">${belge.dipnotlar
-      .map((d, i) => `<div><span class="vurgu-mavi">${i + 1}</span>&nbsp;&nbsp;${satirIci(d)}</div>`)
-      .join('')}</div>`;
-  }
-  return govde;
-}
-
-function ust(belge) {
+  // Üst çubuk: mod düğmeleri, sayılar, uyarılar
   const ist = M.istatistik(belge);
-  const uyarilar = M.kontrol(belge);
+  const uyarilar = D.tanilar(belge, { dosya: ayar.dosya || '', dosyaVar: (y) => fs.existsSync(y) }, ayar.metin || '');
   const dugme = (mod, ad) => eylem({ eylem: 'mod', mod }, ad, `dugme${(mod === 'calisma') === calisma ? ' secili' : ''}`);
-  const sayilar = [ist.hedef ? `${ist.kelime} / ${ist.hedef} kelime` : `${ist.kelime} kelime`];
+  // Bölüm dosyasında: bölümün kelimesi ve kitabın hedefe göre durumu ayrı ayrı
+  const kitap = belge.kok ? M.istatistik(belge.kok) : null;
+  const sayilar = kitap
+    ? [`${ist.kelime} kelime`, `kitap ${kitap.kelime}${kitap.hedef ? ' / ' + kitap.hedef : ''}`]
+    : [ist.hedef ? `${ist.kelime} / ${ist.hedef} kelime` : `${ist.kelime} kelime`];
   if (ist.sorular) sayilar.push(`<span class="kirmizi">${ist.sorular} soru</span>`);
   if (ist.bosluklar) sayilar.push(`<span class="kirmizi">${ist.bosluklar} boşluk</span>`);
   if (ist.notlar) sayilar.push(`${ist.notlar} not`);
-  let html =
+  let ust =
     `<div class="cubuk">${dugme('temiz', 'Temiz')} ${dugme('calisma', 'Çalışma')}&nbsp;&nbsp;&nbsp;` +
     `${eylem({ eylem: 'tarayici' }, 'Tarayıcıda aç')}&nbsp;&nbsp;&nbsp;<span class="soluk">${sayilar.join(' · ')}</span></div>`;
   if (uyarilar.length) {
-    html += `<div class="uyarilar">${uyarilar
-      .map((u) => `<div>${eylem({ eylem: 'git', satir: u.satir, dosya: u.dosya || null }, `${kac(u.dosya || 'satır')} ${u.satir}`)}&nbsp;&nbsp;${kac(u.mesaj)}</div>`)
+    ust += `<div class="uyarilar">${uyarilar
+      .map((u) => `<div${u.derece === 'bilgi' ? ' class="soluk"' : ''}>${eylem({ eylem: 'git', satir: u.satir }, `satır ${u.satir}`)}&nbsp;&nbsp;${kac(u.mesaj)}</div>`)
       .join('')}</div>`;
   }
-  return html;
+  return `<html><style>${STIL}</style><body>${ust}${govde}</body></html>`;
 }
 
 const STIL = `
@@ -236,15 +189,14 @@ a { color: var(--bluish); text-decoration: none; }
 a.baslik { color: var(--foreground); }
 code { font-size: 0.95rem; }
 .soluk { color: color(var(--foreground) alpha(0.55)); }
-.kirmizi, .eksik { color: var(--redish); }
-.vurgu-mavi { color: var(--bluish); }
-.vurgu-mor { color: var(--purplish); }
+.kirmizi, .mrk-eksik { color: var(--redish); }
+.mavi { color: var(--bluish); }
+.mor { color: var(--purplish); }
 .vurgu { background-color: color(var(--yellowish) alpha(0.3)); }
 .alt { color: var(--bluish); }
 .cizik { color: color(var(--foreground) alpha(0.45)); font-style: italic; }
 .not { background-color: color(var(--yellowish) alpha(0.25)); border-radius: 3px; font-size: 0.85rem; }
-.soru { background-color: color(var(--redish) alpha(0.2)); color: var(--redish); border-radius: 3px; font-size: 0.85rem; }
-.bosluk { background-color: color(var(--redish) alpha(0.2)); color: var(--redish); border-radius: 3px; font-size: 0.85rem; }
+.soru, .bosluk { background-color: color(var(--redish) alpha(0.2)); color: var(--redish); border-radius: 3px; font-size: 0.85rem; }
 .kosul { color: var(--redish); font-size: 0.9rem; }
 .rozet { color: color(var(--foreground) alpha(0.55)); font-size: 0.7rem; }
 .cubuk { padding: 0.4rem 0 0.6rem; margin-bottom: 0.6rem; border-bottom: 1px solid color(var(--foreground) alpha(0.12)); font-size: 0.9rem; }
@@ -254,38 +206,19 @@ code { font-size: 0.95rem; }
 .alinti { color: color(var(--foreground) alpha(0.65)); font-style: italic; padding-left: 1rem; border-left: 2px solid color(var(--foreground) alpha(0.2)); margin: 0.6rem 0; }
 .liste { margin: 0.5rem 0; }
 .madde { margin: 0.15rem 0; }
-.ayrac { color: color(var(--foreground) alpha(0.4)); }
 .konusan { font-weight: bold; font-size: 0.85rem; color: var(--cyanish); }
 .dusunce { color: color(var(--foreground) alpha(0.6)); padding-left: 1.4rem; }
 .yon { color: color(var(--foreground) alpha(0.6)); padding-left: 3rem; }
 .secim { margin: 0.25rem 0; }
 .sahne { margin: 1rem 0; padding: 0.4rem 0; border-top: 1px solid color(var(--foreground) alpha(0.12)); border-bottom: 1px solid color(var(--foreground) alpha(0.12)); }
 .sahne-yer { color: color(var(--foreground) alpha(0.55)); font-size: 0.8rem; margin: 0.3rem 0 0.5rem; }
-.kutu { background-color: color(var(--background) blend(var(--foreground) 93%)); border-radius: 4px; padding: 0.6rem 0.9rem; margin: 0.7rem 0; }
+.kutu, .mrk-blok { background-color: color(var(--background) blend(var(--foreground) 93%)); border-radius: 4px; padding: 0.6rem 0.9rem; margin: 0.7rem 0; }
 .uyari { background-color: color(var(--redish) alpha(0.15)); }
-.kutu-baslik { color: color(var(--foreground) alpha(0.55)); font-size: 0.8rem; margin-bottom: 0.3rem; }
+.kutu-baslik, .mrk-blok-baslik { color: color(var(--foreground) alpha(0.55)); font-size: 0.8rem; margin-bottom: 0.3rem; }
 .kod { background-color: color(var(--background) blend(var(--foreground) 93%)); border-radius: 4px; padding: 0.6rem 0.9rem; margin: 0.7rem 0; }
 .sutun-ayrac { margin: 0.4rem 0; border-top: 1px dashed color(var(--foreground) alpha(0.15)); }
 .dipnotlar { margin-top: 2rem; padding-top: 0.6rem; border-top: 1px solid color(var(--foreground) alpha(0.12)); font-size: 0.9rem; color: color(var(--foreground) alpha(0.7)); }
+.mrk-dahil-hata { color: var(--redish); }
 `;
 
-let girdi = '';
-process.stdin.setEncoding('utf8');
-process.stdin.on('data', (parca) => (girdi += parca));
-process.stdin.on('end', () => {
-  try {
-    const kokDizin = dosya ? path.dirname(dosya) : process.cwd();
-    const dahilOku = (yol) => {
-      try {
-        return fs.readFileSync(path.join(kokDizin, yol), 'utf8');
-      } catch {
-        return null;
-      }
-    };
-    const belge = M.ayristir(girdi, { dosya: dosya ? path.basename(dosya) : '', dahilOku: dosya ? dahilOku : undefined });
-    const html = `<html><style>${STIL}</style><body>${ust(belge)}${ciz(belge)}</body></html>`;
-    process.stdout.write(JSON.stringify({ html }));
-  } catch (e) {
-    process.stdout.write(JSON.stringify({ hata: String((e && e.stack) || e) }));
-  }
-});
+module.exports = { ciz };

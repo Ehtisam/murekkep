@@ -1,0 +1,31 @@
+== Sis [gözden geçir]
+
+::özet
+{$kahraman} fenerde uyanır; limanı sis basmıştır ve bekçi ortada yoktur.
+::
+
+{$kahraman} gözlerini açtığında fenerin ışığı sönmüştü. Merdivenin dibinde soğuk bir kahve,
+yanında katlanmış bir kâğıt duruyordu.^[Bekçinin el yazısı; ikinci bölümde okunacak.]
+
+Pencereden bakınca {$şehir} yoktu. Sadece {sis | beyaz bir duvar | süt gibi bir boşluk} vardı.  >> ilk cümle çok uzun, böl
+Rıhtımdan bir çan sesi geliyordu, ama kimse çalmıyordu.
+
+~~Bir an her şeyin rüya olduğunu düşündü.~~ Uyandığına emindi; elleri hâlâ tuz kokuyordu.
+
+![[../../fener.svg | Fener, sabah]]
+
+::sahne uyanis: fenerin tepesi, sabah
+(rüzgâr camları titretiyor)
+@Ece: Bekçi? Burada mısın?
+~ cevap gelmeyecek, biliyorum
+$sis = koyu
+-> Kâğıdı oku
+-> Merdivenlerden in => iskele
+::
+
+::sahne kagit: fenerin tepesi
+Kâğıtta tek satır vardı: "Gemi ??saat gelir. Biletin {$altın} altın."
+(kâğıdın arkasında bir harita çizilmiş)
+$harita
+-> Merdivenlerden in => iskele
+::

@@ -1,14 +1,15 @@
 ::meta
 başlık: Mürekkep
-sürüm: 0.2
+sürüm: 1.0
 uzantı: .mrk
-hedef: 2500
+hedef: 4000
 ::
 
 ;; Bu dosya Mürekkep'in kurallarını Mürekkep'in kendisiyle anlatır.
-;; Aynı zamanda test belgesidir: her özellik burada en az bir kere geçer.
+;; Aynı zamanda test belgesidir: her özellik burada en az bir kere geçer,
+;; test.js de bu dosyanın uyarısız ayrıştığını kontrol eder.
 
-= {$başlık} [taslak]
+= {$başlık} [bitti]
 
 {$başlık}, düz metinle yazılan bir işaretleme dilidir. Markdown'ın yaptığını kendi kurallarıyla yapar. Bir de Markdown'ın bilmediği bir şeyi bilir: yazılmakta olan metni. Alternatifler, kenar notları, sonra doldurulacak yerler, silinen ama saklanan cümleler belgenin parçasıdır.
 
@@ -20,15 +21,18 @@ Sürüm {$sürüm}, dosya uzantısı *{$uzantı}*.
 - Günlük şeyler tek sembolle, yapılı şeyler `::` bloklarıyla yazılır.
 - Yazma süreci birinci sınıf. Taslak hali de belgenin parçasıdır.
 - Belge aynı zamanda veridir. Her belge JSON'a çevrilebilir.
+- Hata vermez, uyarır. Yanlış yazılmış bir şey belgeyi bozmaz; görüntüleyici neyin anlaşılmadığını söyler.
 
 == İki mod
 
 Görüntüleyici bir belgeyi iki şekilde gösterir:
 
-- *Temiz okuma:* Bitmiş metin gibi. Kenar notları, sorular ve çizikler gizlenir, alternatiflerin ilki gösterilir.
+- *Temiz okuma:* Bitmiş metin gibi. Kenar notları, sorular, çizikler, çekmeceler ve özetler gizlenir, alternatiflerin ilki gösterilir.
 - *Çalışma:* Her şey görünür. Notlar kenarda durur, çizikler üstü çizili görünür, alternatifler arasında seçim yapılabilir.
 
 Doldurulmamış boşluklar iki modda da görünür, çünkü eksik olan bir şeyi gizlemek yanıltıcı olur.
+
+Temiz okumada görünmeyen yerler *yazarın kendine ait yerleridir*: oradaki kelimeler sayılmaz, dipnotlar numaralanmaz, bayraklar ve seçenekler hikâyeye girmez.
 
 == Satırlar
 
@@ -50,7 +54,7 @@ Uzun bir paragrafı tek satırda yazmak da serbesttir.
 
 `=` işaretinden sonra bir boşluk gelir. En fazla altı seviye vardır.
 
-Başlığın sonuna köşeli parantez içinde bir durum yazılabilir: `[taslak]`, `[gözden geçir]` ya da `[bitti]`. Görüntüleyici bölümü buna göre işaretler. Bu belgenin başlığı da öyle.
+Başlığın sonuna köşeli parantez içinde bir durum yazılabilir: `[taslak]`, `[gözden geçir]` ya da `[bitti]`. Görüntüleyici bölümü buna göre işaretler. Bu belgenin başlığı da öyle. Durumdan sonra bir yorum gelebilir: `= Liman [taslak] ;; yarın bitir`.
 
 === Yorum
 
@@ -81,10 +85,13 @@ Bu cümle görünür. ;; bu kısmı görünmez
 ::
 
 - madde
-- madde
+- uzun bir madde
+  birden fazla satıra yayılabilir
   - iç içe madde
 + birinci
 + ikinci
+
+Bir maddenin altına maddeden daha içeride yazılan satır o maddenin devamıdır. Satır sonları maddenin içinde de korunur.
 
 === Görevler
 
@@ -95,7 +102,7 @@ Bu cümle görünür. ;; bu kısmı görünmez
 [-] iptal
 ::
 
-Her görev kendi satırındadır. Girintiyle iç içe yazılabilir.
+Her görev kendi satırındadır. Girintiyle iç içe yazılabilir. `[X]` da bitti demektir.
 
 === Ayraç
 
@@ -109,13 +116,16 @@ Mürekkep diyaloğu bir blok gerektirmeden tanır. Satır başında `@Ad:` varsa
 
 ::kod
 @Ece: Kimse yok mu?
+@Yaşlı_Bekçi: Burada kimse kalmadı.
 ~ iç ses, düşünce
 (sahne yönü, satırın tamamı parantez içinde)
 -> Gemiye bin  => gemi
 -> Geri dön    => ev
 ::
 
-`->` bir seçenektir. `=>` işaretinden sonraki kelime seçeneğin gittiği sahnenin adıdır. JSON çıktısında bunlar oyun motorunun okuyabileceği veri olarak çıkar. Sahnelerin adı, bayraklar ve koşullar için: *Etkileşimli hikâye* bölümü.
+Konuşanın adı tek kelimedir; boşluk yerine `_` yazılır. Görüntüleyici `_` işaretini boşluk olarak gösterir: @Yaşlı_Bekçi.
+
+`->` bir seçenektir. `=>` işaretinden sonraki kelime seçeneğin gittiği sahnenin adıdır. Sahnelerin adı, bayraklar ve koşullar için: *Etkileşimli hikâye* bölümü.
 
 == Satır içi
 
@@ -132,7 +142,7 @@ Yazılış | Anlamı
 `#etiket` | etiket
 `@kişi` | kişi
 `^[dipnot]` | dipnot
-`{$değişken}` | meta'daki değer
+`{$değişken}` | meta'daki ya da bayraktaki değer
 `{kırmızı: metin}` | {kırmızı: renkli yazı}
 `{ardh = toprak}` | {ardh = toprak} (anlam notu)
 `$x^2 + 1$` | $x^2 + 1$ (matematik)
@@ -150,7 +160,7 @@ Yazılış | Anlamı
 `{kelime = anlam}` | anlam notu
 ::
 
-Renkler: kırmızı, turuncu, sarı, yeşil, mavi, mor, gri. Başka bir ad yazılırsa `mrk-renk-ad` sınıfıyla çıkar, kendi stilinle boyayabilirsin.
+Renkler: kırmızı, turuncu, sarı, yeşil, mavi, mor, gri. Türkçe harfsiz de yazılabilir: `{yesil: ot}`. Başka bir ad renk sayılmaz; süslü parantez düz metin olarak kalır ve görüntüleyici uyarır.
 
 Anlam notu, kelimenin üstünde küçük harflerle anlamını gösterir. Uydurma dillerle yazılmış metinler için: {ardh = toprak} {vel = su}.
 
@@ -165,14 +175,21 @@ Satır içinde `$` işaretleri arasına TeX yazılır: $E = mc^2$. Uzun formüll
 === Kurallar
 
 - `/italik/` için açılan `/` işaretinden önce boşluk ya da satır başı, kapanandan sonra boşluk, noktalama ya da satır sonu gelir. Böylece `a/b` ve `https://...` italik olmaz.
+- Bütün vurgu işaretlerinde (`* / _ !! ~~`) açılan işaretin önünde harf, arkasında boşluk olmaz; kapananın önünde boşluk, arkasında harf olmaz. Böylece `snake_case` ve `2*3` bozulmaz.
+- Kodun, bağlantının ve adresin içindeki işaretler vurguyu kapatmaz: /bak https://ornek.com/a/ burada/ baştan sona italiktir.
 - İçinde ters tırnak geçen kod, iki ters tırnak arasına yazılır. Yukarıdaki tablonun kod satırı böyle.
 - Yalın yazılan adresler kendiliğinden bağlantı olur: https://ornek.com
+- Bağlantılar `http`, `https`, `mailto` ya da göreli bir yol olur. Başka türlü adresler (`javascript:` gibi) bağlantıya dönüşmez.
 - `\` sonraki karakteri sıradan karakter yapar: \*bu kalın değil\*
 - `#etiket` ve `@kişi` boşluktan ya da satır başından sonra gelir. Harf, rakam, `-` ve `_` içerebilir.
 
-Dipnotlar belgenin sonunda toplanır.^[Numaraları sırayla kendiliğinden verilir.]
+Dipnotlar belgenin sonunda toplanır.^[Numaraları sırayla kendiliğinden verilir. Temiz okumada görünmeyen yerdeki dipnot numaralanmaz.]
 
 == Yazma süreci
+
+::özet
+Mürekkep'i Markdown'dan ayıran işaretler.
+::
 
 Mürekkep'i Markdown'dan ayıran kısım burası.
 
@@ -184,7 +201,7 @@ Liman {sessizdi | ölü gibiydi | uyuyordu}.
 
 Liman {sessizdi | ölü gibiydi | uyuyordu}.
 
-Süslü parantez içinde `|` ile ayrılmış seçenekler. İlki varsayılandır, temiz modda o görünür. `{$...}` ise değişkendir, alternatif değil.
+Süslü parantez içinde `|` ile ayrılmış seçenekler. İlki varsayılandır, temiz modda o görünür. `{$...}` ise değişkendir, alternatif değil. Boş bir seçenek (`{a | }`) uyarı verir.
 
 === Kenar notu ve soru
 
@@ -219,7 +236,7 @@ Gemi ??saat kalkıyordu.
 
 === Hedef ve son tarih
 
-Meta'da `hedef: 2500` yazılırsa görüntüleyici kelime sayısını bu hedefe göre gösterir. `son: 2026-11-30` da yazılırsa hedefe yetişmek için günde kaç kelime gerektiğini hesaplar.
+Meta'da `hedef: 2500` yazılırsa görüntüleyici kelime sayısını bu hedefe göre gösterir. Sayı `2.500` diye de yazılabilir. `son: 2026-11-30` da yazılırsa son tarihe kaç gün kaldığını ve hedefe yetişmek için günde kaç kelime gerektiğini hesaplar.
 
 === Çekmece
 
@@ -237,15 +254,19 @@ Bu paragraf spec'ten çıkarıldı ama burada duruyor.
 
 === Özet
 
-Bir bölümün başlığının hemen altına yazılan `::özet` bloğu o bölümün kısa özetidir. Temiz modda görünmez. Editörün pano görünümünde bölüm kartının üstünde çıkar.
+::kod
+== Yazma süreci
 
 ::özet
 Mürekkep'i Markdown'dan ayıran işaretler.
 ::
+::
+
+Bir başlığın hemen altına yazılan `::özet` bloğu o bölümün kısa özetidir; arada sadece boş satır olabilir. Temiz modda görünmez. Editörün pano görünümünde bölüm kartının üstünde çıkar. Bu belgedeki *Yazma süreci* başlığının bir özeti var. Başka bir yerde duran özet uyarı verir.
 
 == Bloklar
 
-Yapılı içerik `::` bloklarıyla yazılır. Blok `::ad` ile açılır, adın arkasına isteğe bağlı bir argüman gelebilir. Tek başına `::` olan satır bloğu kapatır. Bloklar iç içe yazılabilir.
+Yapılı içerik `::` bloklarıyla yazılır. Blok `::ad` ile açılır, adın arkasına bir boşluk ve isteğe bağlı bir argüman gelebilir. Tek başına `::` olan satır bloğu kapatır. Bloklar iç içe yazılabilir.
 
 ::kod
 ::ad argüman
@@ -253,15 +274,24 @@ içerik
 ::
 ::
 
+- Blok adlarında büyük/küçük harf ve Türkçe harf fark etmez: `::Kişi`, `::kisi` ve `::KİŞİ` aynıdır.
+- Kapanmamış bir blok dosyanın sonuna kadar sürer; görüntüleyici bunu uyarı olarak gösterir. Açık olmayan bir bloğu kapatan `::` da uyarı verir.
+
 === meta
 
-Belgenin başında durur. Her satır `anahtar: değer` biçimindedir. Değerler metinde `{$anahtar}` ile kullanılır. Bazı anahtarların özel anlamı vardır: `başlık`, `hedef`.
+Belgenin başında durur, belgede bir tane olur. Her satır `anahtar: değer` biçimindedir. Değerler metinde `{$anahtar}` ile kullanılır. Bazı anahtarların özel anlamı vardır: `başlık`, `hedef`, `son`.
+
+Dahil edilen bir dosyanın meta'sı ana belgedeki değerleri değiştirmez, sadece eksik anahtarları doldurur.
 
 === kod
 
 İçi olduğu gibi gösterilir, hiçbir işaret işlenmez. Argümanı dilin adıdır: `::kod js`
 
-Kod bloğunun içinde de `::ad` satırları sayılır, böylece Mürekkep örnekleri kod bloğuna olduğu gibi yazılabilir. Yukarıdaki örnekte iç bloğu kapatan `::` kod bloğunu kapatmaz.
+Kod bloğunun içinde de `::ad` satırları sayılır, böylece Mürekkep örnekleri kod bloğuna olduğu gibi yazılabilir. Yukarıdaki örnekte iç bloğu kapatan `::` kod bloğunu kapatmaz. Adının arkasında boşluk olmayan satırlar blok sayılmaz:
+
+::kod cpp
+::std::cout << "merhaba";
+::
 
 === tablo
 
@@ -287,7 +317,7 @@ Gemi hiç gelmedi.
 
 === sahne
 
-Diyalog satırları blok dışında da çalışır, ama `::sahne` bir sahneyi sarmalar. JSON çıktısında sahneler ayrı birimler olarak çıkar.
+Diyalog satırları blok dışında da çalışır, ama `::sahne` bir sahneyi sarmalar. Etkileşimli hikâyenin birimi sahnedir.
 
 Argüman iki parçalıdır: iki noktadan önceki kelime sahnenin *adı*, sonrası *tarifi*. Seçenekler `=> ad` ile bu ada gider. Ad olmadan sadece tarif de yazılabilir; tek kelime yazılırsa o kelime addır.
 
@@ -304,9 +334,19 @@ Argüman iki parçalıdır: iki noktadan önceki kelime sahnenin *adı*, sonras�
 -> Geri dön    => ev
 ::
 
+::sahne gemi
+Gemi limandan ayrılır.
+::
+
+::sahne ev
+Ece eve döner.
+::
+
 === kişi
 
-Karakter kartı. Argümanı karakterin adıdır. Baştaki `anahtar: değer` satırları kartın alanlarıdır, sonrasında serbest metin gelebilir. Metinde `@Ece` ya da `@Ece:` geçen yerlerde görüntüleyici bu kartı gösterir.
+Karakter kartı. Argümanı karakterin adıdır. Baştaki `anahtar: değer` satırları kartın alanlarıdır, sonrasında serbest metin gelebilir. Serbest metnin ilk satırında iki nokta varsa önüne boş bir satır koymak yeter. Metinde `@Ece` ya da `@Ece:` geçen yerlerde görüntüleyici bu kartı gösterir.
+
+Adında boşluk olan bir karakterin kartı boşlukla yazılır, metinde `_` ile anılır: `::kişi Yaşlı Bekçi` kartı `@Yaşlı_Bekçi` ile eşleşir.
 
 ::kişi Ece
 yaş: 24
@@ -359,11 +399,13 @@ Başka bir Mürekkep dosyası `![[dosya.mrk]]` ile olduğu yere dahil edilir. Sa
 ![[karakterler.mrk]]
 ::
 
-Yol, dahil eden dosyanın klasörüne göredir. Dahil edilen dosyanın meta'sı, karakterleri ve sahneleri ana belgeye katılır. Bir dosya kendini dolaylı yoldan bile dahil edemez; parser döngüyü fark eder.
+Yol, dahil eden dosyanın klasörüne göredir. Görsellerin yolu da öyle. Dahil edilen dosyanın karakterleri ve sahneleri ana belgeye katılır, meta'sı eksik anahtarları doldurur. Bir dosya kendini dolaylı yoldan bile dahil edemez; parser döngüyü fark eder.
+
+Bir bölüm dosyası tek başına açıldığında kitabın geri kalanını bilmez: başka bölümdeki sahneyi, ana dosyadaki meta'yı görmez. Bu yüzden araçlar onu kitabın parçası olarak okur: aynı klasördeki ya da iki üst klasöre kadar olan bir .mrk dosyası onu dahil ediyorsa (dolaylı da olsa), uyarılar, `{$ad}` değerleri, tanıma gitme ve tamamlama o kitaba göre olur. `mrk.js bölüm.mrk --kontrol` de böyle kontrol eder ve bunu söyler.
 
 == Etkileşimli hikâye
 
-Sahneler, seçenekler ve bayraklarla dallanan bir hikâye yazılabilir. Editör bunu oynatabilir, JSON çıktısı da bir oyun motoruna verilebilir.
+Sahneler, seçenekler ve bayraklarla dallanan bir hikâye yazılabilir. Editör bunu oynatabilir; `mrk.js --hikaye` de bir oyun motorunun okuyacağı JSON'u verir.
 
 === Bayraklar
 
@@ -375,11 +417,15 @@ $altın = 5
 $ruh_hali = kaygılı
 ::
 
-Bayrak adı tek kelimedir; harf, rakam, `-` ve `_` içerebilir. Temiz modda görünmezler. Toplama, çıkarma gibi işlemler yoktur; Mürekkep bir programlama dili değildir.
+- Bayrak adı tek kelimedir; harf, rakam, `-` ve `_` içerebilir.
+- Bayraklar temiz modda görünmez.
+- Sahnenin içinde her yerde sayılır; sadece çekmece ve özet gibi yazarın kendine ait yerlerindekiler sayılmaz.
+- `{$ad}` bayrağın o noktadaki değerini gösterir. Oynatırken o anki değeri gösterir. Değersiz bir bayrak (`$anahtar`) metinde hiçbir şey göstermez.
+- Toplama, çıkarma, karşılaştırma gibi işlemler yoktur; Mürekkep bir programlama dili değildir.
 
 === Koşullu seçenek
 
-Seçeneğin sonuna `?ad` yazılırsa seçenek sadece o bayrak varsa görünür. `?!ad` bayrak yoksa demektir. Birden fazla koşul yazılabilir, hepsi sağlanmalıdır.
+Seçeneğin sonuna `?ad` yazılırsa seçenek sadece o bayrak (ya da meta'daki o değişken) varsa görünür. `?!ad` yoksa demektir. Değerine bakılmaz: `$altın = 0` de altın bayrağı vardır demektir. Birden fazla koşul yazılabilir, hepsi sağlanmalıdır.
 
 ::kod
 -> Kapıyı aç        => kapi   ?anahtar
@@ -387,15 +433,30 @@ Seçeneğin sonuna `?ad` yazılırsa seçenek sadece o bayrak varsa görünür. 
 -> Bekçiye ödeme yap => rusvet ?altın
 ::
 
+=== Hikâye nasıl yürür
+
++ Hikâye belgedeki ilk sahneden başlar.
++ Bir sahneye girilince içindeki bayraklar sırayla konur.
++ Okura sahnenin metni ve koşulları sağlanan seçenekler gösterilir.
++ Seçeneğin hedefi (`=> ad`) varsa oraya, yoksa belgedeki sıradaki sahneye gidilir.
++ Görünen seçeneği olmayan sahne hikâyenin sonudur.
+
+Adsız bir sahneye seçenekle gidilemez, ama bir önceki sahnenin hedefsiz seçeneği ona gider.
+
 === Kontrol
 
 Görüntüleyici şunları uyarı olarak gösterir:
 
+- Kapanmamış blok, açık olmayan bir bloğu kapatan `::`
+- Anlaşılmayan seçenek satırı
 - Var olmayan bir sahneye giden seçenek
 - Aynı adı taşıyan iki sahne
+- Hiçbir yoldan ulaşılmayan sahne
 - Hiçbir yerde konmayan bir bayrağa bakan koşul
 - Meta'da ya da bayraklarda olmayan bir değişken
-- Bulunamayan dahil dosyası
+- Bulunamayan dahil dosyası ya da görsel
+- Yerinde olmayan meta ya da özet
+- Bilinmeyen renk adı, boş alternatif
 
 === Kendi bloğun
 
@@ -405,17 +466,121 @@ Tanınmayan bir blok adı hata değildir. Parser onu adıyla birlikte genel bir 
 Burası ileride kendi bloğu olacak.
 ::
 
+== JSON
+
+`mrk.js belge.mrk --json` belgenin ağacını verir. Bu bölüm o ağacın biçimini anlatır; oyun motoru ya da başka bir araç yazacak olan buna güvenebilir. Sürüm değişmedikçe biçim değişmez.
+
+=== Belge
+
+::kod json
+{
+  "tur": "belge",
+  "surum": "1.0",
+  "meta": { "başlık": "Liman Gecesi" },
+  "cocuklar": [ ...bloklar ],
+  "kisiler": { "Ece": { "ad": "Ece", "alanlar": { "yaş": "24" } } }
+}
+::
+
+- Her düğümün bir `tur` alanı vardır.
+- Meta değerleri her zaman metindir.
+- `kisiler` anahtarları `@Ad` yazılışıdır (boşluk yerine `_`).
+
+=== Bloklar
+
+::tablo
+tur | alanlar
+`baslik` | `seviye` (1-6), `durum` (null, "taslak", "gözden geçir", "bitti"), `icerik`, varsa `ozet` (bloklar)
+`paragraf`, `alinti` | `satirlar`: her satır bir satır içi dizisi
+`liste` | `cesit` ("madde", "sirali", "gorev"), `ogeler`
+`oge` | `satirlar`, `alt` (iç listeler), görevse `durum` ("bekliyor", "bitti", "suruyor", "iptal")
+`ayrac` |
+`replik` | `kisi`, `icerik`
+`dusunce`, `yon` | `icerik`
+`secimler` | `ogeler`: `secenek` düğümleri
+`secenek` | `icerik`, `hedef` (sahne adı ya da null), `kosullar`: [{ `ad`, `degil` }]
+`bayrak` | `ad`, `deger` (metin ya da null)
+`dahil` | `kaynak`, `yol`, `cocuklar` ya da `hata`
+`blok` | `ad` ve ada göre alanlar (aşağıda)
+::
+
+`::` ile açılan her şey `blok` düğümüdür. `ad` her zaman küçük harfli, Türkçe harfli yazılışıdır:
+
+::tablo
+ad | alanlar
+`kod` | `dil` (ya da null), `metin`
+`matematik` | `tex`
+`tablo` | `baslik` (hücreler), `satirlar` (hücre dizileri); her hücre bir satır içi dizisi
+`zaman` | `olaylar`: `olay` düğümleri, her biri `tarih` ve `olay` (satır içi)
+`sütunlar` | `sutunlar`: her sütun bir blok dizisi
+`kişi` | `arg` (ad), `alanlar`, `cocuklar`
+`sahne` | varsa `kimlik` (ad), `arg` (tarif), `argIcerik`, `cocuklar`
+diğerleri | `arg`, `argIcerik` (satır içi), `cocuklar`
+::
+
+=== Satır içi
+
+::tablo
+tur | alanlar
+`metin` | `deger`
+`kalin`, `italik`, `alti`, `vurgu`, `cizik` | `icerik`
+`kod` | `deger`
+`matematik` | `tex`
+`baglanti` | `hedef`, `yazi`, `dis` (dış adres mi)
+`gorsel` | `kaynak`, `aciklama`
+`etiket`, `kisi` | `ad`
+`dipnot` | `icerik`
+`degisken` | `ad`
+`alternatif` | `secenekler`: satır içi dizileri; ilki varsayılan
+`renk` | `renk` (yedi addan biri), `icerik`
+`anlam` | `icerik`, `anlam`
+`bosluk` | `ipucu` (ya da null)
+`kenar` | `cesit` ("not" ya da "soru"), `icerik`
+::
+
+=== Hikâye çıktısı
+
+`mrk.js belge.mrk --hikaye` sahneleri düz bir liste olarak verir. Oyun motoru sadece bunu okuyarak hikâyeyi yürütebilir:
+
+::kod json
+{
+  "surum": "1.0",
+  "meta": { },
+  "baslangic": 0,
+  "sahneler": [
+    {
+      "no": 0, "kimlik": "liman", "tarif": "gece, liman",
+      "icerik": [ ...bloklar ],
+      "bayraklar": [ { "ad": "anahtar", "deger": null } ],
+      "secenekler": [
+        { "metin": "Gemiye bin", "icerik": [ ], "hedef": "gemi", "hedefNo": 1, "kosullar": [ ] }
+      ]
+    }
+  ]
+}
+::
+
+`hedefNo` gidilecek sahnenin sırasıdır; hedefsiz seçenekte sıradaki sahne, gidilecek yer yoksa null. Seçenekler ve bayraklar sahnenin `icerik` listesinde ayrıca yer almaz.
+
+=== Konum bilgisi
+
+`--konum` ile her düğüme `satir` (1'den başlar) ve `ara` ([baş, son) karakter aralığı) eklenir, belgeye de `tanilar` (uyarılar) eklenir. Editörler bunları kullanır; oyun motorlarının ihtiyacı yoktur.
+
 == Yol haritası
 
 [x] Format taslağı
 [x] Blok kapanışı: `::`
-[~] Spec ({$sürüm})
 [x] Parser: metin → ağaç → HTML ve JSON
 [x] Canlı editör: temiz ve çalışma modu
 [x] Sürüm 0.2: çekmece, özet, son tarih, dahil etme, kişi, anlam notu, zaman, sahne adı, bayrak, koşul, renk, sütunlar, matematik
 [x] Editör: pano görünümü, oynat modu, kontrol uyarıları, karakter kartları
 [x] Rehber ve kopya kâğıdı
-[ ] Obsidian eklentisi
-[ ] Sublime Text eklentisi
+[x] Obsidian ve Sublime Text eklentileri
+[x] Sürüm 1.0: tek çekirdek, uyarılar, hikâye kuralları, JSON şeması
+[x] Dil sunucusu; Sublime ve VS Code eklentileri
+[x] Çıktılar: baskı/PDF, EPUB, hikâye JSON'u
+[x] Bölüm dosyaları kitabın parçası olarak kontrol edilir
+[ ] Godot oynatıcısı
+[ ] Site üretici
 
 #spec #murekkep @garantech

@@ -1,117 +1,88 @@
-// Mürekkep renklendiricisi: kaynak metni renkli HTML'e çevirir (editörlerde yazarken).
+// Mürekkep renklendiricisi: kaynak metni yazarken renkli göstermek için HTML'e çevirir.
 //
-// Parser'dan bağımsız, daha kaba bir tarayıcı. Amacı doğru ağaç kurmak değil, yazarken
-// işaretleri renkle göstermek. Her satır <span class="sl"> içine konur ki editör satırların
-// ekrandaki yerini bulabilsin. Renk sınıfları "v-" ile başlar (v-baslik, v-not...).
-// Sublime eklentisindeki Murekkep.sublime-syntax aynı kuralları izler.
+// Kendi kuralı yoktur. Parser ayrıştırırken her işaretin yerini ve türünü not eder
+// (belge.parcalar: [baş, son, tür]); burada sadece o aralıklar <span class="v-tür"> ile sarılır.
+// Böylece renk ile anlam hiç ayrışmaz: parser neyi kalın sayıyorsa o kalın görünür.
+//
+// Editörler satır satır çalışır: satirlar() her satır için ayrı bir HTML parçası verir.
 
 (function (kok, fabrika) {
-  if (typeof module === 'object' && module.exports) module.exports = fabrika();
-  else kok.Vurgulayici = fabrika();
-})(typeof self !== 'undefined' ? self : this, function () {
+  // Obsidian eklentisinde Murekkep aynı pakette hazır gelir; Node'da dosyadan okunur
+  if (typeof module === 'object' && module.exports) module.exports = fabrika(typeof Murekkep !== 'undefined' ? Murekkep : require('./murekkep.js'));
+  else kok.Vurgulayici = fabrika(kok.Murekkep);
+})(typeof self !== 'undefined' ? self : this, function (Murekkep) {
   'use strict';
 
-  const kac = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  const sp = (sinif, icerik) => `<span class="v-${sinif}">${icerik}</span>`;
+  const KACIS = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+  const kac = (s) => s.replace(/[&<>"]/g, (c) => KACIS[c]);
 
-  // Satır içi kurallar. Her biri "tam bu noktada eşleşiyor mu?" diye bakılan bir sticky regex.
-  const SATIR_ICI = [
-    [/\\./y, 'isaret'],
-    [/(`+)[^`]*?\1/y, 'kod'],
-    [/(?<=\s);;.*$/y, 'yorum'],
-    [/(?<=\s|^)>>.*$/y, 'not'],
-    [/(?<=\s|^)>\?.*$/y, 'soru'],
-    [/!?\[\[[^\]]*\]\]/y, 'baglanti'],
-    [/\^\[[^\]]*\]/y, 'isaret'],
-    [/\{\$[\p{L}\p{N}_-]+\}/uy, 'degisken'],
-    [/\{[^{}]*\|[^{}]*\}/y, 'alt'],
-    [/\{[\p{L}][\p{L}\p{N}_-]*:\s[^{}]*\}/uy, 'renk'],
-    [/\{[^{}=]+=[^{}=]+\}/y, 'anlam'],
-    [/(?<![\p{L}\p{N}])\$(?=[^\s$])[^$]*?\S\$(?![\p{L}\p{N}])/uy, 'kod'],
-    [/\?\?[\p{L}\p{N}_-]*/uy, 'bosluk'],
-    [/~~[^~]+~~/y, 'cizik'],
-    [/!![^!]+!!/y, 'vurgu'],
-    [/(?<![\p{L}\p{N}])\*(?=\S)[^*]*?\S\*(?![\p{L}\p{N}])/uy, 'kalin'],
-    [/(?<=\s|^|\()\/(?=\S)[^/]*?\S\/(?![\p{L}\p{N}])/uy, 'italik'],
-    [/(?<![\p{L}\p{N}])_(?=\S)[^_]*?\S_(?![\p{L}\p{N}])/uy, 'italik'],
-    [/(?:https?:\/\/|www\.)[^\s<>]+/iy, 'baglanti'],
-    [/(?<=\s|^|\()[#@][\p{L}\p{N}_-]+/uy, 'etiket'],
-  ];
-  // Bu karakterlerden biri yoksa o noktada hiçbir kuralı denemeye gerek yok
-  const TETIK = new Set('\\`;>![^{?~*/_#@$hHwW');
+  // Metni satırlara böler ve her satırın başlangıç yerini verir
+  function satirBaslari(metin) {
+    const baslar = [0];
+    for (let i = metin.indexOf('\n'); i !== -1; i = metin.indexOf('\n', i + 1)) baslar.push(i + 1);
+    return baslar;
+  }
 
-  function satirIci(s) {
-    let cikti = '';
-    let duz = '';
-    let i = 0;
-    while (i < s.length) {
-      if (TETIK.has(s[i])) {
-        let bulundu = false;
-        for (const [re, sinif] of SATIR_ICI) {
-          re.lastIndex = i;
-          const m = re.exec(s);
-          if (m && m[0].length) {
-            cikti += kac(duz) + sp(sinif, kac(m[0]));
-            duz = '';
-            i += m[0].length;
-            bulundu = true;
-            break;
-          }
-        }
-        if (bulundu) continue;
+  // Bir satırın HTML'i. parcalar: bu satırın içindeki aralıklar, satır başına göre.
+  // Parçalar iç içedir: biri ötekinin içinde ya da tamamen dışında (parser öyle üretir).
+  function satirHTML(s, parcalar) {
+    let h = '';
+    let k = 0;
+    const acik = []; // açık span'lerin bitiş yerleri
+    const kapat = (sinir) => {
+      while (acik.length && acik[acik.length - 1] <= sinir) {
+        const son = acik.pop();
+        h += kac(s.slice(k, son)) + '</span>';
+        k = son;
       }
-      duz += s[i++];
+    };
+    for (const [bas, sonHam, tur] of parcalar) {
+      kapat(bas);
+      // Güvenlik: dıştakinin dışına taşan parça kırpılır
+      const son = acik.length ? Math.min(sonHam, acik[acik.length - 1]) : sonHam;
+      if (son <= bas) continue;
+      h += kac(s.slice(k, bas)) + `<span class="v-${tur}">`;
+      k = bas;
+      acik.push(son);
     }
-    return cikti + kac(duz);
+    kapat(Infinity);
+    return h + kac(s.slice(k));
   }
 
-  const onbellek = new Map(); // satır metni -> renkli HTML
-
-  function satir(s) {
-    if (onbellek.has(s)) return onbellek.get(s);
-    let m;
-    let h;
-    const duz = s.trim();
-    if (duz.startsWith(';;')) h = sp('yorum', kac(s));
-    else if (/^\s*::/.test(s) || /^\s*\|\|\s*$/.test(s)) h = sp('blok', kac(s));
-    else if ((m = /^(\s*={1,6}\s)(.*?)(\s*\[(?:taslak|gözden geçir|bitti)\])?$/u.exec(s)))
-      h = sp('isaret', kac(m[1])) + sp('baslik', satirIci(m[2])) + (m[3] ? sp('durum', kac(m[3])) : '');
-    else if (/^\s*-{3,}\s*$/.test(s)) h = sp('isaret', kac(s));
-    else if (/^\s*\$[\p{L}\p{N}_-]+(\s*=[^$]*)?$/u.test(s)) h = sp('degisken', kac(s));
-    else if (/^\s*!\[\[[^\]]+\.mrk[^\]]*\]\]\s*$/.test(s)) h = sp('baglanti', kac(s));
-    else if ((m = /^(\s*(?:[-+|]|\[[ x~-]\])\s)(.*)$/.exec(s))) h = sp('isaret', kac(m[1])) + satirIci(m[2]);
-    else if ((m = /^(\s*->\s?)(.*?)(\s+=>\s*[^\s?]+)?((?:\s+\?!?[\p{L}\p{N}_-]+)*)\s*$/u.exec(s)))
-      h = sp('isaret', kac(m[1])) + satirIci(m[2]) + (m[3] ? sp('blok', kac(m[3])) : '') + (m[4] ? sp('kosul', kac(m[4])) : '');
-    else if ((m = /^(\s*@[\p{L}\p{N}_-]+:)(.*)$/u.exec(s))) h = sp('konusan', kac(m[1])) + satirIci(m[2]);
-    else if (/^\s*~\s/.test(s)) h = sp('dusunce', satirIci(s));
-    else if (/^\s*\(.*\)\s*$/.test(s)) h = sp('yon', kac(s));
-    else h = satirIci(s);
-    if (onbellek.size > 5000) onbellek.clear();
-    onbellek.set(s, h);
-    return h;
-  }
-
-  // Bütün metni renklendirir. Her satır <span class="sl">; satırlar \n ile ayrılır.
-  function vurgula(metin) {
-    const satirlar = String(metin).split('\n');
-    const parcalar = [];
-    let hamSeviye = 0; // ::kod ve ::matematik içindeyken renklendirme yapılmaz
-    for (const s of satirlar) {
-      const duz = s.trim();
-      let h;
-      if (hamSeviye > 0) {
-        if (duz === '::') hamSeviye--;
-        else if (/^::[\p{L}\p{N}_-]/u.test(duz)) hamSeviye++;
-        h = hamSeviye === 0 ? sp('blok', kac(s)) : sp('kod', kac(s));
-      } else {
-        if (/^::(kod|matematik)(\s|$)/.test(duz)) hamSeviye = 1;
-        h = satir(s);
+  // Bütün metnin satırları: [html, html, ...]. parcalar verilmezse metin ayrıştırılır.
+  function satirlar(metin, parcalar) {
+    if (!parcalar) parcalar = Murekkep.ayristir(metin, { parcalar: true }).parcalar;
+    const baslar = satirBaslari(metin);
+    const satirParcalari = baslar.map(() => []);
+    let n = 0;
+    for (const [bas, son, tur] of parcalar) {
+      while (n + 1 < baslar.length && baslar[n + 1] <= bas) n++;
+      // Birden fazla satıra yayılan parça her satırda ayrı ayrı sarılır
+      for (let m = n; m < baslar.length && baslar[m] < son; m++) {
+        const satirSonu = m + 1 < baslar.length ? baslar[m + 1] - 1 : metin.length;
+        const a = Math.max(bas, baslar[m]) - baslar[m];
+        const b = Math.min(son, satirSonu) - baslar[m];
+        if (b > a) satirParcalari[m].push([a, b, tur]);
       }
-      parcalar.push(`<span class="sl">${h}</span>`);
     }
-    // Sondaki boş satırın da yüksekliği olsun diye fazladan bir boşluk
-    return parcalar.join('\n') + '\n ';
+    return baslar.map((bas, m) => {
+      const son = m + 1 < baslar.length ? baslar[m + 1] - 1 : metin.length;
+      const p = satirParcalari[m];
+      if (p.length > 1) p.sort((x, y) => x[0] - y[0] || y[1] - x[1]);
+      return satirHTML(metin.slice(bas, son), p);
+    });
   }
 
-  return { vurgula };
+  // Tek satırı, belgenin geri kalanından bağımsız renklendirir. Yazarken her tuşta
+  // sadece değişen satır için kullanılır; belgenin tamamı biraz sonra ayrıştırılır.
+  function tekSatir(s) {
+    return satirHTML(s, Murekkep.ayristir(s, { parcalar: true }).parcalar);
+  }
+
+  // Bütün metni renklendirir: her satır <span class="sl">, satırlar \n ile ayrılır.
+  function vurgula(metin, parcalar) {
+    return satirlar(metin, parcalar).map((h) => `<span class="sl">${h}</span>`).join('\n') + '\n ';
+  }
+
+  return { satirlar, tekSatir, satirHTML, vurgula, kac };
 });

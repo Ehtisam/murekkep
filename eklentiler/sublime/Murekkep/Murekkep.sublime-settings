@@ -2,7 +2,9 @@
 // Preferences > Settings – Syntax Specific. Oraya yazdığın her şey buradakini ezer.
 {
   // İşletim sistemi açık temadaysa Kâğıt, koyu temadaysa Gece.
-  // Kendi şemanı istersen: "color_scheme": "Mariana.sublime-color-scheme"
+  // Satır içi renkler (kalın, not, alternatif...) dil sunucusundan gelir ve bu iki şemadaki
+  // "murekkep.<tür>" kurallarıyla çizilir. Başka bir şema seçersen o kuralları oraya da eklemen
+  // gerekir; yoksa sadece başlıklar, bloklar ve yorumlar renklenir.
   "color_scheme": "auto",
   "light_color_scheme": "Packages/Murekkep/Murekkep-Kagit.sublime-color-scheme",
   "dark_color_scheme": "Packages/Murekkep/Murekkep-Gece.sublime-color-scheme",
@@ -13,6 +15,9 @@
   "draw_centered": true,
   "line_padding_top": 2,
   "line_padding_bottom": 2,
+
+  // Tamamlama: sahne adları (=> sonra), bayraklar (?), değişkenler ({$), kişiler (@), bloklar (::)
+  "auto_complete_triggers": [{ "selector": "text.murekkep", "characters": "@$?:>[{" }],
 
   // Önizleme: .mrk dosyası açılınca sağda kendiliğinden açılsın mı, hangi modda başlasın
   "murekkep_onizleme_otomatik": true,

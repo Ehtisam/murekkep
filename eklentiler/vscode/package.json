@@ -1,0 +1,326 @@
+{
+  "name": "murekkep",
+  "displayName": "Mürekkep",
+  "description": "Mürekkep (.mrk) işaretleme dili: renklendirme, uyarılar, önizleme, tanıma gitme, tamamlama.",
+  "publisher": "garantech",
+  "version": "1.0.0",
+  "license": "UNLICENSED",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "main": "./eklenti.js",
+  "activationEvents": [
+    "onLanguage:murekkep"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "murekkep",
+        "aliases": [
+          "Mürekkep",
+          "mrk"
+        ],
+        "extensions": [
+          ".mrk"
+        ],
+        "configuration": "./dil-ayarlari.json"
+      }
+    ],
+    "semanticTokenTypes": [
+      {
+        "id": "isaret",
+        "description": "işaret"
+      },
+      {
+        "id": "yorum",
+        "description": "yorum"
+      },
+      {
+        "id": "blok",
+        "description": "blok adı"
+      },
+      {
+        "id": "blokArg",
+        "description": "blok argümanı"
+      },
+      {
+        "id": "baslik",
+        "description": "başlık"
+      },
+      {
+        "id": "durum",
+        "description": "bölüm durumu"
+      },
+      {
+        "id": "kalin",
+        "description": "kalın"
+      },
+      {
+        "id": "italik",
+        "description": "italik"
+      },
+      {
+        "id": "alti",
+        "description": "altı çizili"
+      },
+      {
+        "id": "vurgu",
+        "description": "vurgu"
+      },
+      {
+        "id": "cizik",
+        "description": "çizik"
+      },
+      {
+        "id": "kod",
+        "description": "kod"
+      },
+      {
+        "id": "matematik",
+        "description": "matematik"
+      },
+      {
+        "id": "baglanti",
+        "description": "bağlantı"
+      },
+      {
+        "id": "etiket",
+        "description": "etiket"
+      },
+      {
+        "id": "kisi",
+        "description": "kişi"
+      },
+      {
+        "id": "dipnot",
+        "description": "dipnot"
+      },
+      {
+        "id": "degisken",
+        "description": "değişken"
+      },
+      {
+        "id": "alt",
+        "description": "alternatif"
+      },
+      {
+        "id": "renk",
+        "description": "renk"
+      },
+      {
+        "id": "anlam",
+        "description": "anlam notu"
+      },
+      {
+        "id": "bosluk",
+        "description": "boşluk"
+      },
+      {
+        "id": "not",
+        "description": "kenar notu"
+      },
+      {
+        "id": "soru",
+        "description": "soru"
+      },
+      {
+        "id": "hedef",
+        "description": "sahne adı"
+      },
+      {
+        "id": "kosul",
+        "description": "koşul"
+      },
+      {
+        "id": "bayrak",
+        "description": "bayrak"
+      },
+      {
+        "id": "konusan",
+        "description": "konuşan"
+      },
+      {
+        "id": "dusunce",
+        "description": "iç ses"
+      },
+      {
+        "id": "yon",
+        "description": "sahne yönü"
+      }
+    ],
+    "semanticTokenScopes": [
+      {
+        "language": "murekkep",
+        "scopes": {
+          "isaret": [
+            "punctuation.definition.murekkep"
+          ],
+          "yorum": [
+            "comment.line.murekkep"
+          ],
+          "blok": [
+            "keyword.control.murekkep"
+          ],
+          "blokArg": [
+            "string.unquoted.murekkep"
+          ],
+          "baslik": [
+            "markup.heading.murekkep"
+          ],
+          "durum": [
+            "storage.modifier.murekkep"
+          ],
+          "kalin": [
+            "markup.bold.murekkep"
+          ],
+          "italik": [
+            "markup.italic.murekkep"
+          ],
+          "alti": [
+            "markup.underline.murekkep"
+          ],
+          "vurgu": [
+            "markup.inserted.murekkep"
+          ],
+          "cizik": [
+            "markup.deleted.murekkep"
+          ],
+          "kod": [
+            "markup.inline.raw.murekkep"
+          ],
+          "matematik": [
+            "markup.math.murekkep"
+          ],
+          "baglanti": [
+            "markup.underline.link.murekkep"
+          ],
+          "etiket": [
+            "entity.name.tag.murekkep"
+          ],
+          "kisi": [
+            "entity.name.tag.murekkep"
+          ],
+          "dipnot": [
+            "comment.block.documentation.murekkep"
+          ],
+          "degisken": [
+            "variable.other.murekkep"
+          ],
+          "alt": [
+            "markup.changed.murekkep"
+          ],
+          "renk": [
+            "string.other.murekkep"
+          ],
+          "anlam": [
+            "string.quoted.murekkep"
+          ],
+          "bosluk": [
+            "invalid.deprecated.murekkep"
+          ],
+          "not": [
+            "comment.block.documentation.murekkep"
+          ],
+          "soru": [
+            "invalid.illegal.murekkep"
+          ],
+          "hedef": [
+            "entity.name.function.murekkep"
+          ],
+          "kosul": [
+            "keyword.operator.murekkep"
+          ],
+          "bayrak": [
+            "variable.other.constant.murekkep"
+          ],
+          "konusan": [
+            "entity.name.type.murekkep"
+          ],
+          "dusunce": [
+            "comment.line.murekkep"
+          ],
+          "yon": [
+            "comment.line.murekkep"
+          ]
+        }
+      }
+    ],
+    "configurationDefaults": {
+      "[murekkep]": {
+        "editor.semanticHighlighting.enabled": true,
+        "editor.wordWrap": "on",
+        "editor.quickSuggestions": {
+          "other": true,
+          "comments": false,
+          "strings": true
+        },
+        "editor.tabSize": 2,
+        "editor.insertSpaces": true,
+        "editor.unicodeHighlight.ambiguousCharacters": false,
+        "editor.unicodeHighlight.invisibleCharacters": false,
+        "editor.unicodeHighlight.allowedLocales": {
+          "tr": true
+        },
+        "editor.detectIndentation": false
+      }
+    },
+    "commands": [
+      {
+        "command": "murekkep.onizleme",
+        "title": "Önizlemeyi aç",
+        "category": "Mürekkep",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "murekkep.disari.html",
+        "title": "HTML olarak aç",
+        "category": "Mürekkep"
+      },
+      {
+        "command": "murekkep.disari.pdf",
+        "title": "PDF olarak kaydet",
+        "category": "Mürekkep"
+      },
+      {
+        "command": "murekkep.disari.epub",
+        "title": "EPUB olarak kaydet",
+        "category": "Mürekkep"
+      },
+      {
+        "command": "murekkep.disari.json",
+        "title": "JSON olarak kaydet",
+        "category": "Mürekkep"
+      },
+      {
+        "command": "murekkep.disari.hikaye",
+        "title": "Hikâye JSON'u kaydet (oyun motoru için)",
+        "category": "Mürekkep"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "murekkep.onizleme",
+          "when": "editorLangId == murekkep",
+          "group": "navigation"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "murekkep.onizleme",
+        "key": "ctrl+k v",
+        "when": "editorLangId == murekkep"
+      }
+    ]
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": false
+  }
+}

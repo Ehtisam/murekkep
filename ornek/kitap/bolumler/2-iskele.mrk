@@ -1,0 +1,40 @@
+== İskele [taslak]
+
+::özet
+Sisin içinde iskele, çan ve Yaşlı Bekçi'nin gölgesi.
+::
+
+İskelenin tahtaları ıslaktı. {$kahraman} her adımda bir sonraki tahtayı ayağıyla yokladı.
+Sisin içinden bir ses duydu; kimin olduğunu bilmeden tanıdı.  >? bekçi mi, yoksa başka biri mi
+
+::sahne iskele: iskele, sis
+@Yaşlı_Bekçi: Erken kalkmışsın, hanım.
+@Ece: Gemi ne zaman geliyor?
+@Yaşlı_Bekçi: Sis kalkınca. Belki bugün, belki hiç.
+-> Bileti satın al         => bilet ?altın
+-> Haritaya göre yürü      => kaya ?harita
+-> Fenere geri dön         => uyanis
+::
+
+::sahne bilet: iskele, bekçinin kulübesi
+(bekçi paraları tek tek sayar)
+@Yaşlı_Bekçi: İkisi de sahici. Al biletini.
+$altın = 0
+$bilet
+Cebinde {$altın} altın kalmıştı.
+-> Gemiyi bekle => gemi
+::
+
+::sahne kaya: kayalık, haritanın gösterdiği yer
+Haritadaki çarpı, kayaların arasındaki küçük bir kayığı gösteriyordu.
+$kayik
+-> Kayığa bin => kayikla
+-> İskeleye dön => iskele
+::
+
+::çekmece
+::sahne bekleme: iskele
+Saatlerce bekledi. Bu sahne fazla uzundu, kestim.
+-> Gemiyi bekle => gemi
+::
+::

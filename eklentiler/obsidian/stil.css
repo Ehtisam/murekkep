@@ -104,9 +104,19 @@
 .murekkep-gorunum .v-yorum { opacity: 0.75; }
 .murekkep-gorunum .v-baslik { color: var(--text-accent); }
 .murekkep-gorunum .v-blok,
+.murekkep-gorunum .v-blokArg,
 .murekkep-gorunum .v-degisken,
+.murekkep-gorunum .v-bayrak,
+.murekkep-gorunum .v-hedef,
 .murekkep-gorunum .v-renk { color: var(--color-purple); }
-.murekkep-gorunum .v-kod { color: var(--color-yellow); }
+.murekkep-gorunum .v-kod,
+.murekkep-gorunum .v-matematik { color: var(--color-yellow); }
+.murekkep-gorunum .v-alti { color: var(--color-green); text-decoration: underline; }
+.murekkep-gorunum .v-dipnot { color: var(--text-muted); }
+.murekkep-gorunum .v-kisi { color: var(--text-accent); }
+.murekkep-gorunum .v-baslik .v-isaret,
+.murekkep-gorunum .v-not .v-isaret,
+.murekkep-gorunum .v-soru .v-isaret { color: inherit; opacity: 0.6; }
 .murekkep-gorunum .v-kalin { color: var(--color-orange); }
 .murekkep-gorunum .v-italik { color: var(--color-green); }
 .murekkep-gorunum .v-vurgu,

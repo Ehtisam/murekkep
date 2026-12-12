@@ -1,0 +1,25 @@
+::meta
+başlık: Sisli Sabah
+yazar: Garantech
+kahraman: Ece
+şehir: Kuzey Limanı
+altın: 2
+hedef: 1.200
+son: 2027-01-15
+::
+
+;; Kullanma testi: birden çok dosyaya bölünmüş, oynanabilir sahneleri olan küçük bir kitap.
+;; Liman Gecesi'nin devamı. Bölümler bolumler/ klasöründe, dünya bilgisi dunya.mrk'te.
+;; Dışa aktarmak için: node mrk.js "ornek/kitap/kitap.mrk" --epub (ya da --pdf, --hikaye)
+
+= {$başlık} [taslak]
+
+| Sis, limanın unuttuğu şeyleri hatırlar.
+
+![[bolumler/1-sis.mrk]]
+![[bolumler/2-iskele.mrk]]
+![[bolumler/3-son.mrk]]
+
+== Dünya
+
+![[dunya.mrk]]

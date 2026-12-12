@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Obsidian deneme</title>
+<!-- Eklentiyi Obsidian açmadan denemek için. Obsidian'ın gerçek stilleri + eklentinin styles.css'i;
+     DOM Obsidian'daki sekme yapısını, aşağıdaki betik de Obsidian API'sini taklit eder.
+     obsidian-app.css git'te yok (Obsidian'ın kendi dosyası): kurulu Obsidian'ın
+     %APPDATA%/obsidian/obsidian-*.asar arşivinden app.css çıkarılıp bu ada kaydedilir.
+     Çalıştırmak için .claude/launch.json'daki "obsidian-deneme", sonra /deneme/index.html -->
+
+<link rel="stylesheet" href="obsidian-app.css">
+<link rel="stylesheet" href="../murekkep/styles.css">
+<style>
+  html, body { height: 100%; margin: 0; }
+  .workspace-leaf-content { height: 100vh; display: flex; flex-direction: column; }
+  .view-content { flex: 1; min-height: 0; }
+</style>
+</head>
+<body class="theme-dark mod-windows">
+<div class="app-container"><div class="workspace"><div class="workspace-leaf mod-active">
+  <div class="workspace-leaf-content" data-type="murekkep">
+    <div class="view-header"><div class="view-header-title-container"><div class="view-header-title">bişeyler</div></div><div class="view-actions" id="eylemler"></div></div>
+    <div class="view-content" id="icerik"></div>
+  </div>
+</div></div></div>
+<script>
+// Obsidian'ın HTMLElement'e eklediği yardımcılar
+const P = HTMLElement.prototype;
+P.createEl = function (tag, o = {}) {
+  const el = document.createElement(tag);
+  if (o.cls) el.className = o.cls;
+  if (o.text) el.textContent = o.text;
+  if (o.attr) for (const [k, v] of Object.entries(o.attr)) el.setAttribute(k, v);
+  this.appendChild(el);
+  return el;
+};
+P.createDiv = function (o = {}) { return this.createEl('div', o); };
+P.empty = function () { this.innerHTML = ''; };
+P.addClass = function (...c) { this.classList.add(...c); };
+P.removeClass = function (...c) { this.classList.remove(...c); };
+P.toggleClass = function (c, v) { this.classList.toggle(c, v); };
+P.setText = function (t) { this.textContent = t; };
+
+window.kayitlar = [];
+class TextFileView {
+  constructor(leaf) { this.leaf = leaf; this.contentEl = document.getElementById('icerik'); this.app = {}; this.data = null; }
+  addAction(ikon, baslik, fn) {
+    const b = document.getElementById('eylemler').createEl('button', { cls: 'clickable-icon view-action', text: ikon, attr: { 'aria-label': baslik } });
+    b.addEventListener('click', fn);
+    return b;
+  }
+  requestSave() { kayitlar.push(this.getViewData()); }
+  registerDomEvent(el, ad, fn) { el.addEventListener(ad, fn); }
+}
+let fabrika;
+class Plugin { registerView(t, f) { fabrika = f; } registerExtensions() {} registerHoverLinkSource() {} addSettingTab() {} registerMarkdownCodeBlockProcessor() {} addCommand() {} registerEvent() {} addStatusBarItem() { return document.createElement('div'); } async loadData() { return null; } }
+const obsidian = { Plugin, TextFileView, PluginSettingTab: class {}, Setting: class {}, Notice: class {}, TFile: class {}, TFolder: class {}, Keymap: { isModEvent: () => false }, normalizePath: (x) => x, loadMathJax: async () => {}, renderMath: (t) => document.createTextNode(t), finishRenderMath: async () => {} };
+
+fetch('../murekkep/main.js').then((r) => r.text()).then(async (kaynak) => {
+  const module = { exports: {} };
+  new Function('require', 'module', 'exports', kaynak)(() => obsidian, module, module.exports);
+  const eklenti = new module.exports();
+  eklenti.app = { workspace: { on() {}, getActiveViewOfType() { return null; } }, vault: { getAbstractFileByPath: () => null, getResourcePath: () => '', getFiles: () => [], cachedRead: async () => '' }, metadataCache: { getFirstLinkpathDest: () => null } };
+  await eklenti.onload();
+  eklenti.dahilleriOku = async () => new Map();
+  window.gorunum = fabrika({});
+  await gorunum.onOpen();
+  gorunum.setViewData('= Deneme [taslak]\n\n{$ad} *kalın* ve {a | b} >> not\na~~b~~ düz kalır.\n\n::sahne a\n@Yaşlı_Bekçi: Selam.\n-> Git => yok\n::\n', true);
+});
+</script>
+</body>
+</html>

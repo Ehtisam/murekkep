@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mürekkep Rehberi</title>
-<link rel="stylesheet" href="murekkep.css">
+<script src="gorunum.js"></script>
 <style>
   /* Düzen: solda içindekiler (sırayla öğrenilecek bölümler), sağda örnekler.
      Her örnek: solda yazdığın (düzenlenebilir), sağda gördüğün. */
@@ -210,10 +210,10 @@
           <tr><td><code>| söz</code></td><td>alıntı</td></tr>
           <tr><td><code>---</code></td><td>ayraç</td></tr>
           <tr><td><code>;; not</code></td><td>görünmez satır</td></tr>
-          <tr><td><code>@Ece: Selam.</code></td><td>replik</td></tr>
+          <tr><td><code>@Ece: Selam.</code></td><td>replik (<code>@Yaşlı_Bekçi:</code> boşluk yerine _)</td></tr>
           <tr><td><code>~ düşünce</code></td><td>iç ses</td></tr>
           <tr><td><code>(kapı açılır)</code></td><td>sahne yönü</td></tr>
-          <tr><td><code>-&gt; Kaç =&gt; kacis</code></td><td>seçenek ve gittiği sahne</td></tr>
+          <tr><td><code>-&gt; Kaç =&gt; kacis</code></td><td>seçenek ve gittiği sahne (hedefsizse sıradaki sahne)</td></tr>
           <tr><td><code>-&gt; Aç =&gt; kapi ?anahtar</code></td><td>koşullu seçenek (<code>?!</code> yoksa)</td></tr>
           <tr><td><code>$anahtar</code>  <code>$altın = 5</code></td><td>bayrak koy, değer ver</td></tr>
           <tr><td><code>![[bölüm.mrk]]</code></td><td>başka dosyayı buraya dahil et</td></tr>
@@ -238,7 +238,7 @@
         <table>
           <tr><td><code>{a | b | c}</code></td><td>alternatifler, ilki geçerli</td></tr>
           <tr><td><code>{$ad}</code></td><td>değişken (meta ya da bayrak)</td></tr>
-          <tr><td><code>{kırmızı: metin}</code></td><td>renk</td></tr>
+          <tr><td><code>{kırmızı: metin}</code></td><td>renk: kırmızı, turuncu, sarı, yeşil, mavi, mor, gri</td></tr>
           <tr><td><code>{kelime = anlam}</code></td><td>anlam notu</td></tr>
         </table>
       </div>
@@ -271,7 +271,7 @@
           <tr><td><code>::matematik</code></td><td>ortalanmış formül</td></tr>
           <tr><td><code>::başka-bir-ad</code></td><td>kendi bloğun, hata vermez</td></tr>
         </table>
-        <p class="gizli-ipucu">Her blok tek başına <code>::</code> olan bir satırla kapanır. Bloklar iç içe yazılabilir.</p>
+        <p class="gizli-ipucu">Her blok tek başına <code>::</code> olan bir satırla kapanır. Bloklar iç içe yazılabilir. Blok adlarında büyük/küçük harf ve Türkçe harf fark etmez: <code>::kisi</code> da olur. Kapanmayan blok uyarı verir.</p>
       </div>
     </div>
   </section>
@@ -321,8 +321,8 @@ const BOLUMLER = [
       },
       {
         baslik: 'Listeler',
-        aciklama: '`-` madde, `+` numaralı madde. İç içe liste için iki boşluk girinti.',
-        kod: '- elma\n- armut\n  - iç içe\n  - bir tane daha\n\n+ birinci\n+ ikinci',
+        aciklama: '`-` madde, `+` numaralı madde. İç içe liste için iki boşluk girinti. Maddenin altına içeriden yazılan satır o maddenin devamıdır.',
+        kod: '- elma\n- armut, uzun bir madde\n  ikinci satırı da maddeye ait\n  - iç içe\n  - bir tane daha\n\n+ birinci\n+ ikinci',
       },
       {
         baslik: 'Görevler',
@@ -365,13 +365,13 @@ const BOLUMLER = [
     ornekler: [
       {
         baslik: 'Replik, iç ses, sahne yönü',
-        aciklama: '`@Ad:` replik, `~` iç ses, parantez içindeki tam satır sahne yönü. Ad tek kelime olmalı: `@Yaşlı_Bekçi:`',
-        kod: '(kapı gıcırdar)\n@Ece: Kimse yok mu?\n~ bu iş uzayacak\n@Bekçi: Geç kaldın.',
+        aciklama: '`@Ad:` replik, `~` iç ses, parantez içindeki tam satır sahne yönü. Ad tek kelimedir; boşluk yerine `_` yazılır, sayfada boşluk olarak görünür.',
+        kod: '(kapı gıcırdar)\n@Ece: Kimse yok mu?\n~ bu iş uzayacak\n@Yaşlı_Bekçi: Geç kaldın.',
       },
       {
         baslik: 'Sahne',
-        aciklama: 'Bir sahneyi sarmalar. İki noktadan önceki kelime sahnenin adı, sonrası tarifi. Seçenekler sahneye adıyla gider.',
-        kod: '::sahne liman: gece, liman\n(uzaktan bir düdük sesi)\n@Ece: Kimse yok mu?\n-> Gemiye bin => gemi\n-> Geri dön   => ev\n::',
+        aciklama: 'Bir sahneyi sarmalar. İki noktadan önceki kelime sahnenin adı, sonrası tarifi. Seçenekler sahneye adıyla gider; hedefi olmayan seçenek sıradaki sahneye gider.',
+        kod: '::sahne liman: gece, liman\n(uzaktan bir düdük sesi)\n@Ece: Kimse yok mu?\n-> Gemiye bin => gemi\n-> Bekle\n::\n\n::sahne bekleme: rıhtım\nSaatler geçti.\n-> Gemiye bin => gemi\n::\n\n::sahne gemi\nGemi limandan ayrıldı.\n::',
         mod: 'calisma',
         iki: true,
       },
@@ -413,21 +413,21 @@ const BOLUMLER = [
       },
       {
         baslik: 'Bölüm durumu',
-        aciklama: 'Başlığın sonuna yazılır. Editörün süreç panelinde ve panoda görünür.',
+        aciklama: 'Başlığın sonuna yazılır. Editörün süreç panelinde ve panoda görünür; panoda rozete tıklayınca değişir.',
         kod: '== Varış [bitti]\n== Fener [gözden geçir]\n== Son [taslak]',
         mod: 'calisma',
         iki: true,
       },
       {
         baslik: 'Özet ve çekmece',
-        aciklama: '`::özet` bölümün kısa özeti; panoda kartın üstünde çıkar. `::çekmece` kestiğin paragrafların durduğu yer. İkisi de temiz okumada görünmez, kelime sayısına girmez.',
+        aciklama: '`::özet` bölümün kısa özeti, başlığın hemen altına yazılır; panoda kartın üstünde çıkar ve oradan da yazılabilir. `::çekmece` kestiğin paragrafların durduğu yer. İkisi de temiz okumada görünmez, kelime sayısına girmez.',
         kod: '== Fener\n\n::özet\nEce fenerin bekçisiyle tanışır.\n::\n\nKapı aralıktı.\n\n::çekmece\nBekçi aslında Ece\'nin dayısıydı. Fazla mı?\n::',
         mod: 'calisma',
         iki: true,
       },
       {
         baslik: 'Kelime hedefi ve son tarih',
-        aciklama: 'Belgenin başındaki meta bloğuna yazılır. Sayfada görünmez; editörün alt çubuğu hedefe ne kadar yaklaştığını ve günde kaç kelime yazman gerektiğini gösterir.',
+        aciklama: 'Belgenin başındaki meta bloğuna yazılır. Sayfada görünmez; editörün alt çubuğu hedefe ne kadar yaklaştığını, bugün kaç kelime yazdığını ve günde kaç kelime yazman gerektiğini gösterir.',
         kod: '::meta\nhedef: 2000\nson: 2026-11-30\n::',
       },
     ],
@@ -444,7 +444,7 @@ const BOLUMLER = [
       },
       {
         baslik: 'Karakter kartı',
-        aciklama: 'Baştaki `anahtar: değer` satırları kartın alanları, sonrası serbest metin. Editörde metindeki `@Ece` adının üstüne gelince bu kart çıkar.',
+        aciklama: 'Baştaki `anahtar: değer` satırları kartın alanları, sonrası serbest metin. Editörde metindeki `@Ece` adının üstüne gelince bu kart çıkar. Adı boşluklu karakterin kartı `::kişi Yaşlı Bekçi`, metinde `@Yaşlı_Bekçi`.',
         kod: '::kişi Ece\nyaş: 24\nmemleket: Kuzey limanları\nDenizden korkar ama bunu kimseye söylemez.\n::',
       },
       {
@@ -466,7 +466,7 @@ const BOLUMLER = [
     ornekler: [
       {
         baslik: 'Bayrak ve koşul',
-        aciklama: '`$anahtar` bir bayrak koyar. Seçeneğin sonundaki `?anahtar` "bayrak varsa", `?!anahtar` "yoksa" demek. Hangi seçeneğin görüneceğine oyun sırasında karar verilir; burada hepsi görünür.',
+        aciklama: '`$anahtar` bir bayrak koyar, `$altın = 5` değer verir; değer metinde `{$altın}` ile görünür. Seçeneğin sonundaki `?anahtar` "bayrak varsa", `?!anahtar` "yoksa" demek; değere bakılmaz. Hangi seçeneğin görüneceğine oyun sırasında karar verilir; burada hepsi görünür.',
         kod: '::sahne fener: fenerin dibi\n@Bekçi: Al şunu, lazım olur.\n$anahtar\n-> Kapıyı aç  => kapi ?anahtar\n-> Kapıyı kır => kapi ?!anahtar\n::\n\n::sahne kapi: fenerin içi\nMerdivenler yukarı uzanıyordu.\n::',
         mod: 'calisma',
         iki: true,
@@ -474,7 +474,7 @@ const BOLUMLER = [
       },
       {
         baslik: 'Kontrol',
-        aciklama: 'Mürekkep kopuk uçları bulur: olmayan bir sahneye giden seçenek, hiç konmayan bir bayrağa bakan koşul, tanımsız değişken. Örnekteki hatayı düzeltmeyi dene.',
+        aciklama: 'Mürekkep hata vermez, uyarır: olmayan bir sahneye giden seçenek, hiç konmayan bir bayrağa bakan koşul, ulaşılamayan sahne, tanımsız değişken, kapanmamış blok. Örnekteki hataları düzeltmeyi dene.',
         kod: '::sahne a\n-> İleri git => b\n-> Kaç       => olmayan\n::\n\n::sahne b\n-> Kapıyı aç => a ?anahtar\n::',
         mod: 'calisma',
         kontrol: true,
@@ -493,8 +493,8 @@ const BOLUMLER = [
       },
       {
         baslik: 'Renkli yazı',
-        aciklama: 'Renkler: kırmızı, turuncu, sarı, yeşil, mavi, mor, gri.',
-        kod: '{kırmızı: Dur!} {mavi: Deniz} {yeşil: Orman} {mor: Gece} {gri: fısıltı}',
+        aciklama: 'Renkler: kırmızı, turuncu, sarı, yeşil, mavi, mor, gri. Başka bir ad renk sayılmaz, düz metin kalır.',
+        kod: '{kırmızı: Dur!} {mavi: Deniz} {yeşil: Orman} {mor: Gece} {gri: fısıltı}\n{Ece: merhaba} renk değil.',
       },
       {
         baslik: 'Sütunlar',
@@ -545,10 +545,9 @@ function ornekCiz(kutu) {
   let h = Murekkep.html(belge, { mod: kutu._mod, matematik, icBaglanti: (x) => '#' + x });
   const bos = !h.replace(/<\/?article[^>]*>/g, '').trim();
   if (bos) h = '<div class="gorunmez">Sayfada görünmez.</div>';
-  if (o.kontrol) {
-    const uyarilar = Murekkep.kontrol(belge);
-    if (uyarilar.length) h += `<ul class="uyari-listesi">${uyarilar.map((u) => `<li>satır ${u.satir}: ${kac(u.mesaj)}</li>`).join('')}</ul>`;
-  }
+  // Uyarılar her örnekte görünür: yazarken neyin anlaşılmadığını görmek öğretir
+  const uyarilar = Murekkep.kontrol(belge);
+  if (uyarilar.length) h += `<ul class="uyari-listesi">${uyarilar.map((u) => `<li>satır ${u.satir}: ${kac(u.mesaj)}</li>`).join('')}</ul>`;
   kutu.querySelector('.cikti').innerHTML = h;
   kutu.querySelector('.sifirla').hidden = metin === o.kod;
 }

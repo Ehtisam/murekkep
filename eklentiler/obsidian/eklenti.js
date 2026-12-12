@@ -1,7 +1,8 @@
 // Mürekkep Obsidian eklentisi.
 //
 // Bu dosya tek başına çalışmaz: derle.js onu murekkep.js ve vurgulayici.js ile birleştirip
-// main.js üretir. Burada `obsidian`, `Murekkep` ve `Vurgulayici` hazır gelir.
+// main.js üretir. Burada `obsidian`, `Murekkep`, `Vurgulayici` ve `MurekkepDil` hazır gelir.
+// Renklendirme, uyarılar, görünüm: hepsi çekirdekten (murekkep.js); burası Obsidian'a bağlar.
 //
 // Ne yapar:
 //   - .mrk dosyalarını kendi görünümüyle açar: okuma (kâğıt) ya da düzenleme (yazı + kâğıt)
@@ -183,15 +184,22 @@ class MurekkepGorunumu extends TextFileView {
     if (sira !== this.cizimSirasi) return; // bu arada yeni bir çizim istendi
 
     const belge = Murekkep.ayristir(metin, { dosya: dosyaYolu, dahilOku: (yol) => (dosyalar.has(yol) ? dosyalar.get(yol) : null) });
+    // Bölüm dosyasıysa kitabın içinden bakış: uyarılar, {$ad} değerleri ve kartlar kitaba göre
+    const bakis = await this.eklenti.bolumBakisi(metin, dosyaYolu);
+    if (sira !== this.cizimSirasi) return;
     this.belge = belge;
+    this.bakis = bakis;
     this.kisiKartlari = new Map();
-    Murekkep.gez(belge.cocuklar, (d) => {
-      if (d.tur === 'blok' && d.ad === 'kişi' && d.arg) this.kisiKartlari.set(d.arg, d);
+    Murekkep.gez((bakis ? bakis.kok : belge).cocuklar, (d) => {
+      if (d.tur === 'blok' && d.ad === 'kişi' && d.arg) this.kisiKartlari.set(Murekkep.kisiAnahtari(d.arg), d);
     });
 
-    this.kagit.innerHTML = Murekkep.html(belge, { mod: this.mod, matematik: matematikYerTutucu, icBaglanti: (h) => h, konum: true });
+    this.kagit.innerHTML = Murekkep.html(belge, {
+      mod: this.mod, matematik: matematikYerTutucu, icBaglanti: (h) => h, konum: true,
+      meta: bakis ? bakis.meta : undefined,
+      gorsel: (k, dosya) => this.eklenti.gorselAdresi(k, dosya || dosyaYolu),
+    });
     for (const a of this.kagit.querySelectorAll('a.mrk-ic')) a.addClass('internal-link');
-    this.eklenti.gorselleriCoz(this.kagit, dosyaYolu);
     await matematigiCiz(this.kagit);
     this.bilgiyiCiz(belge);
     this.eklenti.durumCubugunuGuncelle();
@@ -199,7 +207,7 @@ class MurekkepGorunumu extends TextFileView {
 
   bilgiyiCiz(belge) {
     const ist = Murekkep.istatistik(belge);
-    const uyarilar = Murekkep.kontrol(belge);
+    const uyarilar = this.eklenti.uyarilar(this.bakis || belge, this.file ? this.file.path : '', this.data || '');
     this.istatistik = ist;
     const parcalar = [ist.hedef ? `${ist.kelime} / ${ist.hedef} kelime` : `${ist.kelime} kelime`];
     if (ist.sorular) parcalar.push(`<span class="mrk-bilgi-is">${ist.sorular} soru</span>`);
@@ -208,7 +216,8 @@ class MurekkepGorunumu extends TextFileView {
     if (ist.alternatifler) parcalar.push(`${ist.alternatifler} alternatif`);
     if (uyarilar.length) {
       const liste = uyarilar.map((u) => `${u.dosya || 'bu dosya'}:${u.satir}  ${u.mesaj}`).join('\n');
-      parcalar.push(`<span class="mrk-bilgi-is" title="${kac(liste)}">${uyarilar.length} uyarı</span>`);
+      const sayi = uyarilar.filter((u) => u.derece !== 'bilgi').length;
+      if (sayi) parcalar.push(`<span class="mrk-bilgi-is" title="${kac(liste)}">${sayi} uyarı</span>`);
     }
     const dugme = this.duzenleme
       ? '<button class="mrk-bilgi-dugme" title="Sadece kâğıdı göster">Oku</button>'
@@ -249,7 +258,7 @@ class MurekkepGorunumu extends TextFileView {
     if (!kart) return;
     this.kisiKartiniKapat();
     const kutu = document.body.createDiv({ cls: 'murekkep-gorunum mrk-kisi-ipucu' });
-    kutu.innerHTML = Murekkep.html({ meta: this.belge.meta, cocuklar: [kart], dipnotlar: [] }, { mod: this.mod });
+    kutu.innerHTML = Murekkep.html({ meta: this.belge.meta, cocuklar: [kart] }, { mod: 'temiz' });
     const r = el.getBoundingClientRect();
     const kr = kutu.getBoundingClientRect();
     kutu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - kr.width - 8)) + 'px';
@@ -262,7 +271,7 @@ class MurekkepGorunumu extends TextFileView {
     this.kisiKarti = null;
   }
 
-  // --- Yazarken kolaylıklar (editor.html ile aynı) ---
+  // --- Yazarken kolaylıklar ---
 
   metniDegistir(bas, son, yeni) {
     this.kaynak.focus();
@@ -293,11 +302,15 @@ class MurekkepGorunumu extends TextFileView {
     }
 
     if (e.key === 'Enter' && !ctrl && !e.shiftKey && k.selectionStart === k.selectionEnd && k.selectionStart === satirSon) {
-      const m = /^(\s*)([-+|]|\[[ x~-]\])\s(.*)$/.exec(satir);
-      if (!m) return;
+      // Satır kalıpları çekirdekten: liste, görev, alıntı
+      let m = Murekkep.LISTE_SATIRI.exec(satir);
+      let devam;
+      if (m) devam = m[1] + (m[2] || '[ ]') + ' ';
+      else if ((m = Murekkep.ALINTI_SATIRI.exec(satir))) devam = m[1] + '| ';
+      else return;
       e.preventDefault();
-      if (!m[3].trim()) this.metniDegistir(satirBas, satirSon, '');
-      else this.metniDegistir(satirSon, satirSon, `\n${m[1]}${m[2].startsWith('[') ? '[ ]' : m[2]} `);
+      if (!satir.slice(m[0].length).trim()) this.metniDegistir(satirBas, satirSon, '');
+      else this.metniDegistir(satirSon, satirSon, '\n' + devam);
       return;
     }
 
@@ -374,7 +387,10 @@ class MurekkepEklentisi extends Plugin {
       el.addClass('murekkep-gorunum', 'mrk-gomulu');
       const dosyalar = await this.dahilleriOku(kaynak, ctx.sourcePath);
       const belge = Murekkep.ayristir(kaynak, { dosya: ctx.sourcePath, dahilOku: (y) => (dosyalar.has(y) ? dosyalar.get(y) : null) });
-      el.innerHTML = Murekkep.html(belge, { mod: this.ayarlar.mod, matematik: matematikYerTutucu, icBaglanti: (h) => h });
+      el.innerHTML = Murekkep.html(belge, {
+        mod: this.ayarlar.mod, matematik: matematikYerTutucu, icBaglanti: (h) => h,
+        gorsel: (k, dosya) => this.gorselAdresi(k, dosya || ctx.sourcePath),
+      });
       for (const a of el.querySelectorAll('a.mrk-ic')) {
         a.addClass('internal-link');
         a.addEventListener('click', (e) => {
@@ -382,7 +398,6 @@ class MurekkepEklentisi extends Plugin {
           this.app.workspace.openLinkText(a.dataset.hedef, ctx.sourcePath, Keymap.isModEvent(e));
         });
       }
-      this.gorselleriCoz(el, ctx.sourcePath);
       await matematigiCiz(el);
     });
 
@@ -406,7 +421,7 @@ class MurekkepEklentisi extends Plugin {
       name: 'Kontrol: kopuk seçenekler, tanımsız bayraklar',
       checkCallback: (kontrol) =>
         this.etkinGorunumle(kontrol, (g) => {
-          const uyarilar = g.belge ? Murekkep.kontrol(g.belge) : [];
+          const uyarilar = g.belge ? this.uyarilar(g.bakis || g.belge, g.file ? g.file.path : '', g.data || '') : [];
           new Notice(uyarilar.length ? uyarilar.map((u) => `${u.dosya || g.file.name}:${u.satir}  ${u.mesaj}`).join('\n') : 'Sorun yok.', 8000);
         }),
     });
@@ -453,16 +468,49 @@ class MurekkepEklentisi extends Plugin {
     if (g instanceof MurekkepGorunumu && !g.duzenleme) g.duzenlemeyiDegistir();
   }
 
-  // ![[resim.png]] yollarını kasadaki dosyaya çevirir (Obsidian dosyaları app:// adresinden sunar)
-  gorselleriCoz(kutu, kaynakYol) {
-    for (const img of kutu.querySelectorAll('img.mrk-gorsel')) {
-      const kaynak = img.getAttribute('src') || '';
-      if (/^(https?:|data:|app:|blob:)/i.test(kaynak)) continue;
-      const ad = decodeURI(kaynak);
-      let dosya = this.app.vault.getAbstractFileByPath(normalizePath(Murekkep.yol.birlestir(Murekkep.yol.dizin(kaynakYol), ad)));
-      if (!(dosya instanceof TFile)) dosya = this.app.metadataCache.getFirstLinkpathDest(ad, kaynakYol);
-      if (dosya instanceof TFile) img.src = this.app.vault.getResourcePath(dosya);
+  // ![[resim.png]] yolunu kasadaki dosyanın adresine çevirir (Obsidian dosyaları app:// adresinden sunar).
+  // Önce yazıldığı dosyanın klasörüne göre, bulunamazsa Obsidian'ın kendi bağlantı çözümüyle.
+  gorselAdresi(kaynak, kaynakYol) {
+    if (/^[a-z][a-z0-9+.-]*:/i.test(kaynak)) return kaynak;
+    let dosya = this.app.vault.getAbstractFileByPath(normalizePath(Murekkep.yol.birlestir(Murekkep.yol.dizin(kaynakYol), kaynak)));
+    if (!(dosya instanceof TFile)) dosya = this.app.metadataCache.getFirstLinkpathDest(kaynak, kaynakYol);
+    return dosya instanceof TFile ? this.app.vault.getResourcePath(dosya) : kaynak;
+  }
+
+  // Uyarılar: görsellerin kasada olup olmadığına da bakılır. Bölüm dosyasında kitaba göre.
+  uyarilar(belge, kaynakYol, metin) {
+    const ayar = {
+      dosya: belge.anaYol || kaynakYol,
+      dosyaVar: (yol) => !!this.app.vault.getAbstractFileByPath(normalizePath(yol)) || !!this.app.metadataCache.getFirstLinkpathDest(yol.split('/').pop(), kaynakYol),
+    };
+    return belge.odak ? MurekkepDil.tanilar(belge, ayar, metin) : Murekkep.kontrol(belge, ayar);
+  }
+
+  // Bu dosya bir kitabın bölümüyse (yakındaki bir .mrk dosyası onu dahil ediyorsa) kitabın
+  // içinden bu dosyaya bakış; değilse null. Bakılan yerler: dosyanın klasörü, iki üst klasörü
+  // ve bir üst klasörün alt klasörleri (dil sunucusundakiyle aynı).
+  async bolumBakisi(metin, dosyaYolu) {
+    if (!dosyaYolu) return null;
+    const dizin = Murekkep.yol.dizin;
+    const d0 = dizin(dosyaYolu);
+    const d1 = dizin(d0);
+    const d2 = dizin(d1);
+    const yakin = (yol) => {
+      const d = dizin(yol);
+      return d === d0 || d === d1 || d === d2 || dizin(d) === d1;
+    };
+    const metinler = new Map([[dosyaYolu, metin]]);
+    for (const f of this.app.vault.getFiles()) {
+      if (f.extension !== 'mrk' || f.path === dosyaYolu || !yakin(f.path)) continue;
+      const m = await this.app.vault.cachedRead(f);
+      if (m.includes('![[')) metinler.set(f.path, m);
     }
+    const ana = MurekkepDil.anaBelgeBul(dosyaYolu, metinler);
+    if (!ana) return null;
+    const dosyalar = await this.dahilleriOku(metinler.get(ana), ana);
+    dosyalar.set(dosyaYolu, metin); // bu dosyanın editördeki hali
+    const kok = Murekkep.ayristir(metinler.get(ana), { dosya: ana, dahilOku: (y) => (dosyalar.has(y) ? dosyalar.get(y) : null) });
+    return MurekkepDil.baglam(kok, dosyaYolu, ana, metinler.get(ana));
   }
 
   // ![[dosya.mrk]] satırlarını izleyip dahil edilen dosyaları önceden okur (parser eşzamanlı çalışır,

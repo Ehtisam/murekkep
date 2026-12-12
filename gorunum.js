@@ -1,8 +1,32 @@
-/* Mürekkep varsayılan görünümü. Mürekkep ve kâğıt: lacivert mürekkep, kırık beyaz kâğıt. */
+// Mürekkep'in varsayılan görünümü: lacivert mürekkep, kırık beyaz kâğıt.
+//
+// Stil bir .css dosyasında değil burada durur: çift tıklayıp açılan editör bir .css dosyasının
+// içini okuyamaz ama bir .js dosyasını yükleyebilir. Böylece editörün indirdiği HTML, komut
+// satırının ürettiği HTML, EPUB ve Obsidian aynı stili kullanır; stil tek bir yerde değişir.
+//
+// Dört parça var: renkler (açık tema), koyu (koyu tema), sayfa (tek başına açılan sayfanın
+// gövdesi) ve belge (.mrk ile başlayan her şey). tam: dördü birlikte.
+// Tarayıcıda yüklenince <head>'e kendiliğinden eklenir; window.MurekkepGorunum.tam metni de olur.
+// İnternet gerekmez: Literata ve JetBrains Mono kuruluysa onlar, değilse Georgia ve Consolas.
 
-/* İnternet yoksa yedek yazı tiplerine düşer (Georgia, Consolas). */
-@import url("https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=JetBrains+Mono:wght@400;500&display=swap");
+(function (kok, fabrika) {
+  const gorunum = fabrika();
+  if (typeof module === 'object' && module.exports) {
+    module.exports = gorunum;
+    return;
+  }
+  kok.MurekkepGorunum = gorunum;
+  if (typeof document !== 'undefined' && !document.getElementById('murekkep-gorunum')) {
+    const stil = document.createElement('style');
+    stil.id = 'murekkep-gorunum';
+    stil.textContent = gorunum.tam;
+    // En başa: sayfanın kendi stilleri bunu ezebilsin
+    (document.head || document.documentElement).prepend(stil);
+  }
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
 
+  const renkler = String.raw`
 :root {
   --kagit: #f6f4ee;
   --murekkep: #1d2433;
@@ -24,7 +48,9 @@
   --yazi: "Literata", "Georgia", "Times New Roman", serif;
   --kod: "JetBrains Mono", "Consolas", monospace;
 }
+`;
 
+  const koyu = String.raw`
 @media (prefers-color-scheme: dark) {
   :root {
     --kagit: #14171f;
@@ -47,14 +73,18 @@
     color-scheme: dark;
   }
 }
+`;
 
+  const sayfa = String.raw`
 body {
   background: var(--kagit);
   color: var(--murekkep);
   margin: 0;
   padding: 3rem 1rem;
 }
+`;
 
+  const belge = String.raw`
 .mrk {
   max-width: 40rem;
   margin: 0 auto;
@@ -124,7 +154,7 @@ body {
 .mrk-cizik { color: var(--soluk); text-decoration-color: var(--soru-yazi); }
 .mrk-alt-secili { border-bottom: 1px dotted var(--lacivert); }
 .mrk-alt-diger { font-size: 0.75em; color: var(--soluk); margin-left: 0.3em; }
-.mrk-alt-diger::before { content: "| "; }
+.mrk-alt-secenek::before { content: "| "; }
 .mrk-kenar { display: inline-block; font-family: system-ui, sans-serif; font-size: 0.72em; line-height: 1.4; padding: 0.1em 0.5em; border-radius: 3px; margin-left: 0.5em; background: var(--not); color: var(--not-yazi); }
 .mrk-kenar-soru { background: var(--soru); color: var(--soru-yazi); }
 .mrk-kenar-soru::before { content: "? "; font-weight: 700; }
@@ -173,3 +203,20 @@ body {
 .mrk-dahil-hata { font-family: var(--kod); font-size: 0.8em; color: var(--soru-yazi); background: var(--soru); padding: 0.4em 0.8em; border-radius: 4px; margin: 1em 0; }
 
 .mrk-durum { font-family: system-ui, sans-serif; font-size: 0.4em; font-weight: 500; vertical-align: middle; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.2em 0.6em; border: 1px solid currentColor; border-radius: 99px; color: var(--soluk); }
+
+/* Baskı ve PDF: beyaz kâğıt, siyah mürekkep, bağlantı renksiz, başlıklar sayfa sonunda kalmaz */
+@media print {
+  :root { --kagit: #fff; --murekkep: #000; --soluk: #444; --lacivert: #000; --kutu: #f2f2f2; color-scheme: light; }
+  @page { margin: 2.2cm 2cm; }
+  body { padding: 0; background: #fff; }
+  .mrk { max-width: none; font-size: 11.5pt; }
+  .mrk a { color: inherit; text-decoration: none; }
+  .mrk h1, .mrk h2, .mrk h3, .mrk h4 { break-after: avoid; }
+  .mrk p, .mrk li, .mrk blockquote, .mrk-replik { orphans: 3; widows: 3; }
+  .mrk pre, .mrk table, .mrk-kisi-karti, .mrk-blok, .mrk-matematik-blok { break-inside: avoid; }
+  .mrk details > :not(summary) { display: block; }
+}
+`;
+
+  return { renkler, koyu, sayfa, belge, tam: [renkler, koyu, sayfa, belge].join('\n') };
+});

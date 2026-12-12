@@ -142,8 +142,8 @@ Kaynaklar: [[Kuzey Limanı notları]] ve [[eski harita | https://ornek.com/harit
 Dosya adları `snake_case` yazılıyor; \*yıldızlar\* olduğu gibi kalır. ;; bu kısım görünmez
 
 ::kod js
-// Godot tarafı sahneleri JSON'dan böyle okuyacak
-const sahne = belge.sahneler.liman;
+// Godot tarafı sahneleri mrk.js --hikaye çıktısından böyle okuyacak
+const sahne = hikaye.sahneler.find((s) => s.kimlik === 'liman');
 ::
 
 #taslak #liman @Ece @Bekçi
