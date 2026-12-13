@@ -176,7 +176,7 @@ body {
 .mrk-renk-mor { color: var(--r-mor); }
 .mrk-renk-gri { color: var(--r-gri); }
 .mrk-anlam { ruby-align: center; }
-.mrk-anlam rt { font-family: system-ui, sans-serif; font-size: 0.5em; color: var(--soluk); letter-spacing: 0.02em; white-space: nowrap; }
+.mrk-anlam rt { font-family: system-ui, sans-serif; font-size: max(0.5em, 10px); color: var(--soluk); letter-spacing: 0.02em; white-space: nowrap; }
 .mrk-matematik-blok { margin: 1.4em 0; overflow-x: auto; text-align: center; }
 .mrk-matematik-blok math { font-size: 1.15em; }
 .mrk-matematik-cig { color: var(--soluk); }
@@ -202,7 +202,7 @@ body {
 
 .mrk-dahil-hata { font-family: var(--kod); font-size: 0.8em; color: var(--soru-yazi); background: var(--soru); padding: 0.4em 0.8em; border-radius: 4px; margin: 1em 0; }
 
-.mrk-durum { font-family: system-ui, sans-serif; font-size: 0.4em; font-weight: 500; vertical-align: middle; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.2em 0.6em; border: 1px solid currentColor; border-radius: 99px; color: var(--soluk); }
+.mrk-durum { font-family: system-ui, sans-serif; font-size: max(0.4em, 11px); font-weight: 500; vertical-align: middle; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.2em 0.6em; border: 1px solid currentColor; border-radius: 99px; color: var(--soluk); }
 
 /* Baskı ve PDF: beyaz kâğıt, siyah mürekkep, bağlantı renksiz, başlıklar sayfa sonunda kalmaz */
 @media print {
