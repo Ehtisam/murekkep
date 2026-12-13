@@ -204,7 +204,11 @@ button[aria-pressed="true"].tekli { background: var(--kutu); border-color: var(-
 .sekmeler button { border-radius: 5px 5px 0 0; padding: 5px 12px; color: var(--soluk); border-bottom: 2px solid transparent; }
 .sekmeler button[aria-pressed="true"] { color: var(--murekkep); border-bottom-color: var(--lacivert); background: transparent; }
 .sag-icerik { position: relative; overflow-y: auto; min-height: 0; }
-.kagit-alani { padding: 40px 24px 40vh; }
+/* alttaki kaydırma payı iç boşluk değil, içeriğin sonunda bir blok: iç boşluk
+   kutunun en küçük boyu sayılır, alan kısa kalınca (telefon) kâğıt alttaki
+   durum çubuğunun üstüne taşıyordu */
+.kagit-alani { padding: 40px 24px 0; }
+.kagit-alani::after { content: ""; display: block; height: 40vh; }
 .kagit-alani .mrk-alt { cursor: pointer; }
 .kagit-alani .mrk-alt:hover .mrk-alt-secili { background: var(--h-alt); }
 .kagit-alani [data-satir] { cursor: text; }
@@ -250,7 +254,8 @@ button.rozet:hover { background: var(--kutu); }
 .rozet-bitti { color: var(--h-italik); }
 
 /* Oynat */
-.oynat-alani { padding: 24px 24px 30vh; }
+.oynat-alani { padding: 24px 24px 0; }
+.oynat-alani::after { content: ""; display: block; height: 30vh; }
 .oynat-cubuk { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; max-width: 40rem; margin: 0 auto 24px; font-size: 13px; color: var(--soluk); }
 .oynat-cubuk select { font: inherit; color: inherit; background: var(--masa); border: 1px solid var(--cizgi); border-radius: 5px; padding: 3px 6px; }
 .oynat-cubuk button:disabled { opacity: 0.4; cursor: default; }
@@ -382,8 +387,9 @@ button.rozet:hover { background: var(--kutu); }
   .alan, .alan.surec-acik { grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr 1fr; }
   .surec { display: none; }
   .yazi-alani { border-right: 0; border-bottom: 1px solid var(--cizgi); }
-  .kagit-alani { padding: 24px 16px 40vh; }
+  .kagit-alani { padding: 24px 16px 0; }
   .pano-alani, .oynat-alani { padding: 16px; }
+  .oynat-alani::after { display: none; }
   #isaret, #vurgu, #kaynak { padding: 20px 16px 30vh var(--numara); }
   .bul-cubugu { right: 8px; left: 8px; }
   .bul-cubugu input[type="text"] { width: auto; flex: 1; }
